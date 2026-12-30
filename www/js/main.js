@@ -486,6 +486,8 @@
 
     function setupCapacitorHooks() {
       if (!isCapacitorNative()) return;
+      const apkLink = document.getElementById("start-apk-link");
+      if (apkLink) apkLink.classList.add("hidden");
       const plugins = global.Capacitor.Plugins || {};
       if (plugins.StatusBar && typeof plugins.StatusBar.hide === "function") {
         plugins.StatusBar.hide().catch(function () {});

@@ -387,6 +387,13 @@ html, body {
 .temple-btn.primary { border-color: #79e8da; background: linear-gradient(180deg, #32ab9e 0%, #1c766d 100%); color: #f6fffc; box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), 0 3px 0 #0d3a35; }
 .temple-btn.secondary { border-color: var(--border-brass-hi); }
 .temple-btn.subtle { border-color: #6b5537; color: var(--ink-muted); background: linear-gradient(180deg, #2b221a 0%, #201913 100%); }
+.temple-btn.apk-btn {
+  text-decoration: none;
+  border-color: var(--accent-gold);
+  color: #fff3bf;
+  background: linear-gradient(180deg, #694c1f 0%, #443012 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 232, 160, 0.22), 0 3px 0 #211608;
+}
 .temple-btn:active { transform: translateY(2px); }
 
 /* Score breakdown */

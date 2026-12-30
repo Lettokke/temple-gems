@@ -2,10 +2,19 @@
 
 An infinite pixel-art 2D tile-based puzzle adventure across 8 themed worlds with procedural solvable levels, world hazards, boss battles every 10 levels, synthesized per-world music, offline-first Firebase leaderboard, GitHub Pages PWA, and a Capacitor Android APK.
 
-## Play & Download
+## Install Android APK (Direct Download)
+
+- **Install Page:** https://lettokke.github.io/temple-gems/download.html
+- **Direct APK Download (no login, no zip):** https://github.com/Lettokke/temple-gems/releases/latest/download/TempleGems.apk
+- **Release Page:** https://github.com/Lettokke/temple-gems/releases/latest
+
+1. Tap the direct APK link on your Android phone.
+2. Open the downloaded **`TempleGems.apk`** file.
+3. If prompted, enable **Allow from this source**, then tap **Install**.
+
+## Play in Browser (Web / PWA)
 
 - **Live Web / PWA:** https://lettokke.github.io/temple-gems/
-- **Android APK:** Open **Actions** on GitHub → latest **Build Android Debug APK** run on `main` → **Artifacts** → download **`temple-gems-debug-apk`** and unzip `app-debug.apk`.
 
 ## Upgrade Highlights
 
