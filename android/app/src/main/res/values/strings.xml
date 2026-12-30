@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Temple Gems</string>
+    <string name="title_activity_main">Temple Gems</string>
+    <string name="package_name">com.example.templegems</string>
+    <string name="custom_url_scheme">com.example.templegems</string>
+</resources>

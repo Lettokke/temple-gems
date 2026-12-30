@@ -1,0 +1,30 @@
+{
+  "name": "temple-gems",
+  "version": "1.0.0",
+  "description": "An original pixel-art 2D tile-based puzzle adventure game designed for touch-first Android portrait play and desktop keyboards. Built with plain HTML, CSS, JavaScript, and `<canvas>` — no external libraries or images.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "sync": "cap sync android"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lettokke/temple-gems.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Lettokke/temple-gems/issues"
+  },
+  "homepage": "https://github.com/Lettokke/temple-gems#readme",
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2"
+  }
+}
