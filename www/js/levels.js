@@ -42,26 +42,24 @@
     "P": TILE.EMPTY
   };
 
-  // Stage 2 chamber: collect gems (*) to unlock the carved Exit portal (E).
+  // Stage 3 test chamber: falling boulders & gems, rolling stacks, safe hold-up, sideways pushing.
   const LEVELS = [
     {
-      name: "Emerald Courtyard",
-      gemsNeeded: 6,
+      name: "Rolling Vault",
+      gemsNeeded: 7,
       map: [
         "WWWWWWWWWWWWWWWWW",
-        "W*###...E...###*W",
-        "W#WW#.#...#.#WW#W",
-        "W#..#.##W##.#..#W",
-        "W##.#*..#..*#.##W",
-        "W...W##.#.##W...W",
-        "W#W.#...#...#.W#W",
-        "W#..#.#.P.#.#..#W",
-        "W#W.#..*#*..#.W#W",
-        "W...W##.#.##W...W",
-        "W##.#...#...#.##W",
-        "W#..#.WW#WW.#..#W",
-        "W#WW#...#...#WW#W",
-        "W#*###..W..###*#W",
+        "W...O..*..O...E.W",
+        "W..###.###.###..W",
+        "W...O...*...O...W",
+        "W.WW###.#.###WW.W",
+        "W.*..O..P..O..*.W",
+        "W.##.###.###.##.W",
+        "W..O..*...*..O..W",
+        "W.####..O..####.W",
+        "W..*..#...#..*..W",
+        "W.WW..##.##..WW.W",
+        "W.....*...*.....W",
         "WWWWWWWWWWWWWWWWW"
       ]
     }
@@ -76,6 +74,7 @@
     const height = def.map.length;
     const width = def.map[0].length;
     const grid = [];
+    const snakes = [];
     let spawn = { x: 1, y: 1 };
     let exit = null;
     let sandTotal = 0;
@@ -93,6 +92,16 @@
         const ch = rowStr[x];
         if (ch === "P") {
           spawn = { x, y };
+        }
+        if (ch === "S") {
+          snakes.push({ x, y, prevX: x, prevY: y, dx: 1, dy: 0, alive: true });
+          row.push(TILE.EMPTY);
+          continue;
+        }
+        if (ch === "V") {
+          snakes.push({ x, y, prevX: x, prevY: y, dx: 0, dy: 1, alive: true });
+          row.push(TILE.EMPTY);
+          continue;
         }
         const tile = Object.prototype.hasOwnProperty.call(CHAR_TO_TILE, ch)
           ? CHAR_TO_TILE[ch]
@@ -113,6 +122,7 @@
       width,
       height,
       grid,
+      snakes,
       spawn,
       exit,
       sandTotal,

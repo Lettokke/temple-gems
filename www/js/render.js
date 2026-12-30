@@ -419,6 +419,41 @@
     return c;
   }
 
+  function buildBoulderSprite() {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+
+    // Heavy rounded carved temple stone boulder
+    px(ctx, 4, 1, 8, 1, "#1e1915");
+    px(ctx, 2, 2, 12, 2, "#1e1915");
+    px(ctx, 1, 4, 14, 8, "#1e1915");
+    px(ctx, 2, 12, 12, 2, "#1e1915");
+    px(ctx, 4, 14, 8, 1, "#1e1915");
+
+    // Main rock body
+    px(ctx, 4, 2, 8, 1, "#8d8679");
+    px(ctx, 3, 3, 10, 2, "#7d766a");
+    px(ctx, 2, 5, 12, 7, "#6b655a");
+    px(ctx, 3, 12, 10, 1, "#4f4a41");
+    px(ctx, 4, 13, 8, 1, "#3f3b33");
+
+    // Sunlit top-left facet & bevel
+    px(ctx, 4, 3, 5, 2, "#a9a192");
+    px(ctx, 3, 4, 3, 3, "#9b9384");
+    px(ctx, 5, 2, 3, 1, "#bfb6a6");
+
+    // Subtle carved temple seam/crack
+    px(ctx, 9, 5, 1, 2, "#464139");
+    px(ctx, 10, 7, 2, 1, "#464139");
+    px(ctx, 4, 9, 3, 1, "#534e45");
+    px(ctx, 7, 10, 2, 1, "#8a8275");
+    // Underside shading
+    px(ctx, 9, 10, 4, 2, "#514c43");
+    px(ctx, 12, 6, 2, 4, "#595349");
+
+    return c;
+  }
+
   function createRenderer(canvas) {
     const ctx = canvas.getContext("2d");
     const sprites = {
@@ -427,6 +462,7 @@
       wall: [buildWallTile(0, false), buildWallTile(1, false)],
       wallMossy: [buildWallTile(0, true), buildWallTile(1, true)],
       gem: [buildGemSprite(0), buildGemSprite(1), buildGemSprite(2)],
+      boulder: buildBoulderSprite(),
       exitClosed: buildExitSprite(false, false),
       exitOpen: [buildExitSprite(true, false), buildExitSprite(true, true)],
       player: {
@@ -439,6 +475,9 @@
 
     const particles = [];
     const motes = [];
+    let shakeTimer = 0;
+    let shakeStrength = 0;
+
     for (let i = 0; i < 18; i++) {
       motes.push({
         x: Math.random(),
@@ -515,6 +554,11 @@
       }
     }
 
+    function triggerShake(strength, duration) {
+      shakeStrength = Math.max(shakeStrength, strength);
+      shakeTimer = Math.max(shakeTimer, duration);
+    }
+
     function processEvents(events) {
       for (const evt of events) {
         if (evt.type === "dig") {
@@ -523,6 +567,15 @@
           spawnBurst(evt.x, evt.y, ["#87fff0", "#30ccb9", "#fff4b8", "#ffffff"], 14, 2.2, 1.2);
         } else if (evt.type === "exit_open") {
           spawnBurst(evt.x, evt.y, ["#fff2ae", "#7fffea", "#ffd46b", "#ffffff"], 18, 2.4, -0.4);
+          triggerShake(2.5, 0.16);
+        } else if (evt.type === "thud") {
+          spawnBurst(evt.x, evt.y + 0.3, ["#9c9486", "#7a7265", "#c8b38d"], 7, 1.5, 2.2);
+          triggerShake(evt.tile === TILE.BOULDER ? 3.5 : 1.5, 0.13);
+        } else if (evt.type === "push") {
+          spawnBurst(evt.x, evt.y + 0.35, ["#9b9384", "#6e685c"], 4, 0.9, 2.8);
+        } else if (evt.type === "death") {
+          spawnBurst(evt.x, evt.y, ["#e86048", "#ffbe73", "#a3998b", "#ffffff"], 18, 2.6, 3.0);
+          triggerShake(6, 0.28);
         } else if (evt.type === "bump" || evt.type === "exit_locked") {
           spawnBumpDust(evt.x, evt.y, evt.dir);
         }
@@ -530,6 +583,11 @@
     }
 
     function updateEffects(dt) {
+      if (shakeTimer > 0) {
+        shakeTimer = Math.max(0, shakeTimer - dt);
+        if (shakeTimer === 0) shakeStrength = 0;
+      }
+
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.life -= dt;
@@ -553,6 +611,18 @@
 
     function resetEffects() {
       particles.length = 0;
+      shakeTimer = 0;
+      shakeStrength = 0;
+    }
+
+    function getDrawCoords(state, x, y) {
+      const a = state.tileAnims ? state.tileAnims[x + "," + y] : null;
+      if (!a) return { rx: x, ry: y };
+      const t = Math.min(1, a.timer / a.dur);
+      return {
+        rx: a.fromX + (x - a.fromX) * t,
+        ry: a.fromY + (y - a.fromY) * t
+      };
     }
 
     function render(state) {
@@ -563,10 +633,13 @@
       ctx.fillStyle = "#16110d";
       ctx.fillRect(0, 0, cssW, cssH);
 
+      const shakeX = shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 2 * shakeStrength) : 0;
+      const shakeY = shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 2 * shakeStrength) : 0;
+
       const camLeft = state.camera.x * tileSize - cssW / 2;
       const camTop = state.camera.y * tileSize - cssH / 2;
-      const offsetX = Math.round(-camLeft);
-      const offsetY = Math.round(-camTop);
+      const offsetX = Math.round(-camLeft) + shakeX;
+      const offsetY = Math.round(-camTop) + shakeY;
 
       const startX = Math.max(0, Math.floor(camLeft / tileSize) - 1);
       const endX = Math.min(state.width - 1, Math.ceil((camLeft + cssW) / tileSize) + 1);
@@ -576,6 +649,8 @@
       const gemPhase = Math.floor(state.time * 4);
       const exitPulse = Math.floor(state.time * 4.5) % 2;
 
+      // Pass 1: static floor, walls, sand, exit
+      const dynamicItems = [];
       for (let y = startY; y <= endY; y++) {
         for (let x = startX; x <= endX; x++) {
           const tile = state.grid[y][x];
@@ -583,7 +658,7 @@
           const drawY = offsetY + y * tileSize;
           const h = hash2(x, y);
 
-          if (tile === TILE.EMPTY || tile === TILE.GEM) {
+          if (tile === TILE.EMPTY || tile === TILE.GEM || tile === TILE.BOULDER) {
             ctx.drawImage(sprites.empty[h % sprites.empty.length], drawX, drawY, tileSize, tileSize);
             if (y > 0) {
               const above = state.grid[y - 1][x];
@@ -595,13 +670,8 @@
                 ctx.fillRect(drawX, drawY, tileSize, Math.max(3, Math.round(tileSize * 0.10)));
               }
             }
-            if (tile === TILE.GEM) {
-              const frame = (gemPhase + (h % 3)) % 6;
-              const spriteIdx = frame === 1 ? 1 : frame === 4 ? 2 : 0;
-              const bob = Math.round(Math.sin(state.time * 4.5 + h) * (tileSize * 0.04));
-              ctx.fillStyle = "rgba(10, 6, 3, 0.35)";
-              ctx.fillRect(drawX + Math.round(tileSize * 0.28), drawY + Math.round(tileSize * 0.84), Math.round(tileSize * 0.44), Math.max(3, Math.round(tileSize * 0.1)));
-              ctx.drawImage(sprites.gem[spriteIdx], drawX, drawY + bob, tileSize, tileSize);
+            if (tile === TILE.GEM || tile === TILE.BOULDER) {
+              dynamicItems.push({ tile, x, y, h });
             }
           } else if (tile === TILE.SAND) {
             ctx.drawImage(sprites.sand[h % sprites.sand.length], drawX, drawY, tileSize, tileSize);
@@ -635,6 +705,28 @@
           } else {
             ctx.drawImage(sprites.empty[h % sprites.empty.length], drawX, drawY, tileSize, tileSize);
           }
+        }
+      }
+
+      // Pass 2: dynamic fallable gems and boulders (with smooth interpolation!)
+      for (let i = 0; i < dynamicItems.length; i++) {
+        const item = dynamicItems[i];
+        const pos = getDrawCoords(state, item.x, item.y);
+        const drawX = offsetX + Math.round(pos.rx * tileSize);
+        const drawY = offsetY + Math.round(pos.ry * tileSize);
+        const isFalling = state.falling && state.falling[item.y] && state.falling[item.y][item.x];
+
+        if (item.tile === TILE.GEM) {
+          const frame = (gemPhase + (item.h % 3)) % 6;
+          const spriteIdx = frame === 1 ? 1 : frame === 4 ? 2 : 0;
+          const bob = isFalling ? 0 : Math.round(Math.sin(state.time * 4.5 + item.h) * (tileSize * 0.04));
+          ctx.fillStyle = "rgba(10, 6, 3, 0.35)";
+          ctx.fillRect(drawX + Math.round(tileSize * 0.28), drawY + Math.round(tileSize * 0.84), Math.round(tileSize * 0.44), Math.max(3, Math.round(tileSize * 0.1)));
+          ctx.drawImage(sprites.gem[spriteIdx], drawX, drawY + bob, tileSize, tileSize);
+        } else if (item.tile === TILE.BOULDER) {
+          ctx.fillStyle = "rgba(10, 6, 3, 0.42)";
+          ctx.fillRect(drawX + Math.round(tileSize * 0.16), drawY + Math.round(tileSize * 0.84), Math.round(tileSize * 0.68), Math.max(4, Math.round(tileSize * 0.14)));
+          ctx.drawImage(sprites.boulder, drawX, drawY, tileSize, tileSize);
         }
       }
 

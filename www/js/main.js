@@ -20,7 +20,7 @@
     let bannerTimer = null;
 
     function syncHud() {
-      stageLabel.textContent = "Stage 2";
+      stageLabel.textContent = "Stage 3";
       gemCounter.textContent = state.gemsCollected + "/" + state.gemsNeeded;
       stepCounter.textContent = String(state.steps);
     }
@@ -84,7 +84,13 @@
             const need = state.gemsNeeded - state.gemsCollected;
             showBanner("Need " + need + " more gem" + (need === 1 ? "" : "s"));
           } else if (evt.type === "level_complete") {
+            document.getElementById("complete-title").textContent = "Chamber Clear!";
             completeStats.textContent = state.gemsCollected + " gems · " + state.steps + " steps";
+            completeOverlay.classList.remove("hidden");
+            input.clearAll();
+          } else if (evt.type === "death") {
+            document.getElementById("complete-title").textContent = "Crushed!";
+            completeStats.textContent = "Watch out for falling stones.";
             completeOverlay.classList.remove("hidden");
             input.clearAll();
           }
