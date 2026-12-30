@@ -38,7 +38,9 @@
     if (isCapacitorNative()) return;
     if ("serviceWorker" in navigator) {
       global.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js").catch(function () {});
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+          .then(function (reg) { if (reg && typeof reg.update === "function") reg.update().catch(function () {}); })
+          .catch(function () {});
       });
     }
   }
