@@ -484,21 +484,35 @@
       audio.play("ui"); setScreen("start");
     });
 
+    function hideNativeSplash() {
+      try {
+        if (!isCapacitorNative()) return;
+        const plugins = global.Capacitor && global.Capacitor.Plugins ? global.Capacitor.Plugins : {};
+        if (plugins.SplashScreen && typeof plugins.SplashScreen.hide === "function") {
+          plugins.SplashScreen.hide().catch(function () {});
+        }
+      } catch (_) {}
+    }
+
     function setupCapacitorHooks() {
-      if (!isCapacitorNative()) return;
-      const apkLink = document.getElementById("start-apk-link");
-      if (apkLink) apkLink.classList.add("hidden");
-      const plugins = global.Capacitor.Plugins || {};
-      if (plugins.StatusBar && typeof plugins.StatusBar.hide === "function") {
-        plugins.StatusBar.hide().catch(function () {});
-      }
-      if (plugins.App && typeof plugins.App.addListener === "function") {
-        plugins.App.addListener("backButton", function () {
-          const handled = handleBackAction();
-          if (!handled && typeof plugins.App.exitApp === "function") {
-            plugins.App.exitApp();
-          }
-        });
+      try {
+        if (!isCapacitorNative()) return;
+        const apkLink = document.getElementById("start-apk-link");
+        if (apkLink) apkLink.classList.add("hidden");
+        const plugins = global.Capacitor && global.Capacitor.Plugins ? global.Capacitor.Plugins : {};
+        if (plugins.StatusBar && typeof plugins.StatusBar.hide === "function") {
+          plugins.StatusBar.hide().catch(function () {});
+        }
+        if (plugins.App && typeof plugins.App.addListener === "function") {
+          plugins.App.addListener("backButton", function () {
+            const handled = handleBackAction();
+            if (!handled && typeof plugins.App.exitApp === "function") {
+              plugins.App.exitApp();
+            }
+          });
+        }
+      } catch (err) {
+        if (global.console && console.warn) console.warn("Capacitor hook warning:", err);
       }
     }
 
@@ -515,8 +529,14 @@
     setupCapacitorHooks();
     registerServiceWorkerIfWeb();
 
-    // Fetch live top scorer quietly on boot when online
-    leaderboard.syncPending().then(function () { return leaderboard.fetchTop20(); }).then(syncTopScorer).catch(function () {});
+    // Fetch live top scorer quietly after deferred scripts (firebase-bundle.js) have executed
+    const bootSync = function () {
+      try {
+        leaderboard.syncPending().then(function () { return leaderboard.fetchTop20(); }).then(syncTopScorer).catch(function () {});
+      } catch (_) {}
+    };
+    if (document.readyState === "complete") setTimeout(bootSync, 0);
+    else global.addEventListener("load", bootSync, { once: true });
 
     // Ask for nickname on first launch
     if (!leaderboard.getNickname()) {
@@ -588,36 +608,56 @@
       }
     }
 
+    let firstFrameDone = false;
+    let frameErrLogged = false;
+
     function frame(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const dt = Math.min(Math.max(0, (now - lastTime) / 1000), 0.05);
       lastTime = now;
 
-      const view = renderer.getViewportTiles();
-      if (screen === "warping") {
-        portalTransition.timer += dt;
-        state.time += dt;
-        if (portalTransition.timer >= portalTransition.duration) {
-          startLevel(portalTransition.nextLevelNum, Math.max(state.lives, 1), runScore);
+      try {
+        const view = renderer.getViewportTiles();
+        if (screen === "warping") {
+          portalTransition.timer += dt;
+          state.time += dt;
+          if (portalTransition.timer >= portalTransition.duration) {
+            startLevel(portalTransition.nextLevelNum, Math.max(state.lives, 1), runScore);
+          }
+        } else if (screen === "playing") {
+          const desiredDir = state.status === "playing" ? input.getDesiredDirection() : null;
+          TG.logic.update(state, dt, desiredDir, view.w, view.h);
+          const events = TG.logic.consumeEvents(state);
+          if (events.length > 0) handleEvents(events);
+        } else {
+          state.time += dt;
         }
-      } else if (screen === "playing") {
-        const desiredDir = state.status === "playing" ? input.getDesiredDirection() : null;
-        TG.logic.update(state, dt, desiredDir, view.w, view.h);
-        const events = TG.logic.consumeEvents(state);
-        if (events.length > 0) handleEvents(events);
-      } else {
-        state.time += dt;
-      }
 
-      renderer.updateEffects(dt);
-      renderer.render(state, portalTransition.active ? portalTransition : null);
+        renderer.updateEffects(dt);
+        renderer.render(state, portalTransition.active ? portalTransition : null);
 
-      const sig = [
-        state.levelNum, state.gemsCollected, state.lives, state.score, Math.ceil(state.timeLeft),
-        Math.round(state.air), state.windState, state.keys.gold, state.keys.blue, state.keys.red
-      ].join("|");
-      if (sig !== prevHudSig) {
-        prevHudSig = sig;
-        syncHud();
+        if (!firstFrameDone) {
+          firstFrameDone = true;
+          hideNativeSplash();
+        }
+
+        const sig = [
+          state.levelNum, state.gemsCollected, state.lives, state.score, Math.ceil(state.timeLeft),
+          Math.round(state.air), state.windState, state.keys.gold, state.keys.blue, state.keys.red
+        ].join("|");
+        if (sig !== prevHudSig) {
+          prevHudSig = sig;
+          syncHud();
+        }
+      } catch (err) {
+        if (!frameErrLogged) {
+          frameErrLogged = true;
+          if (global.console && console.error) console.error("Temple Gems frame error:", err);
+          showBanner("Render error: " + (err && err.message ? err.message : "unknown"), 5000);
+        }
+        if (!firstFrameDone) {
+          firstFrameDone = true;
+          hideNativeSplash();
+        }
       }
 
       global.requestAnimationFrame(frame);
@@ -634,9 +674,28 @@
     global.requestAnimationFrame(frame);
   }
 
+  function safeBoot() {
+    try {
+      init();
+    } catch (err) {
+      if (global.console && console.error) console.error("Temple Gems boot error:", err);
+      try {
+        const plugins = global.Capacitor && global.Capacitor.Plugins ? global.Capacitor.Plugins : {};
+        if (plugins.SplashScreen && typeof plugins.SplashScreen.hide === "function") {
+          plugins.SplashScreen.hide().catch(function () {});
+        }
+        const banner = document.getElementById("level-banner");
+        if (banner) {
+          banner.textContent = "Boot error: " + (err && err.message ? err.message : "unknown");
+          banner.classList.add("visible");
+        }
+      } catch (_) {}
+    }
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", safeBoot);
   } else {
-    init();
+    safeBoot();
   }
 })(window);

@@ -280,8 +280,7 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: rgba(12, 9, 6, 0.82);
-  backdrop-filter: blur(2px);
+  background: rgba(12, 9, 6, 0.86);
   z-index: 10;
   overflow-y: auto;
 }

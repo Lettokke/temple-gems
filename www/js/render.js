@@ -437,6 +437,7 @@
 
     const particles = [];
     const popups = [];
+    const crushAnims = [];
     const motes = [];
     for (let i = 0; i < 24; i++) {
       motes.push({
@@ -453,9 +454,10 @@
     let cssW = 320, cssH = 320, dpr = 1, tileSize = 48;
 
     function resize() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      cssW = Math.max(160, Math.floor(rect.width));
-      cssH = Math.max(160, Math.floor(rect.height));
+      const parent = canvas.parentElement;
+      const rect = parent ? parent.getBoundingClientRect() : { width: 320, height: 320 };
+      cssW = Math.max(160, Math.floor(rect.width || global.innerWidth || 320));
+      cssH = Math.max(160, Math.floor(rect.height || 320));
       dpr = Math.min(global.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(cssW * dpr);
       canvas.height = Math.floor(cssH * dpr);
@@ -467,7 +469,7 @@
     function getViewportTiles() { return { w: cssW / tileSize, h: cssH / tileSize }; }
 
     function spawnBurst(tx, ty, colors, count, speedMax, gravity) {
-      if (particles.length > 140) particles.splice(0, count);
+      if (particles.length > 160) particles.splice(0, count);
       for (let i = 0; i < count; i++) {
         const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
         const sp = 0.7 + Math.random() * speedMax;
@@ -476,8 +478,8 @@
           y: ty + 0.5 + (Math.random() - 0.5) * 0.28,
           vx: Math.cos(a) * sp,
           vy: Math.sin(a) * sp - 0.5,
-          life: 0.26 + Math.random() * 0.22,
-          maxLife: 0.48,
+          life: 0.26 + Math.random() * 0.24,
+          maxLife: 0.5,
           size: Math.random() < 0.55 ? 0.14 : 0.10,
           color: colors[i % colors.length],
           gravity: gravity != null ? gravity : 4.0
@@ -486,7 +488,7 @@
     }
 
     function spawnPopup(tx, ty, text, color) {
-      popups.push({ x: tx + 0.5, y: ty + 0.2, text, color: color || "#fff4a8", life: 0.85, maxLife: 0.85 });
+      popups.push({ x: tx + 0.5, y: ty + 0.2, text, color: color || "#fff4a8", life: 0.9, maxLife: 0.9 });
     }
 
     function triggerShake(strength, duration) {
@@ -495,7 +497,7 @@
     }
 
     function processEvents(events, world) {
-      const pal = world ? world.palette : { sandHi: "#e2ba70", sandBase: "#b5843c", gemHi: "#87fff0", gemMid: "#24b8a5", portalA: "#76ffe8", portalB: "#f7d560" };
+      const pal = world ? world.palette : { sandHi: "#e2ba70", sandBase: "#b5843c", sandMid: "#9c6d2c", wallHi: "#848973", wallBase: "#5e6152", wallDark: "#404338", gemHi: "#87fff0", gemMid: "#24b8a5", portalA: "#76ffe8", portalB: "#f7d560" };
       for (let i = 0; i < events.length; i++) {
         const evt = events[i];
         if (evt.type === "dig") {
@@ -516,9 +518,24 @@
           spawnBurst(evt.x, evt.y - 0.1, ["#fff7b8", "#ffcf4a", "#ff9d2e"], 14, 2.0, -1.2);
           spawnPopup(evt.x, evt.y, "+50", "#ffd56b");
         } else if (evt.type === "enemy_crush" || evt.type === "snake_crush") {
-          spawnBurst(evt.x, evt.y, ["#7de065", "#ff9d2e", "#ffffff"], 14, 2.3, 3.0);
-          spawnPopup(evt.x, evt.y, "+150", "#ffd56b");
-          triggerShake(3.2, 0.15);
+          crushAnims.push({
+            enemyType: evt.enemyType || "snake",
+            x: evt.x,
+            y: evt.y,
+            timer: 0,
+            dur: 0.44
+          });
+          const splatColors = evt.enemyType === "bat" ? ["#9e75c9", "#ff5c5c"]
+            : evt.enemyType === "spider" ? ["#5e3b4c", "#ff4a4a"]
+              : ["#7de065", "#3fa142"];
+          spawnBurst(evt.x, evt.y + 0.25, splatColors.concat(["#ffffff"]), 12, 2.2, 2.6);
+          spawnBurst(evt.x, evt.y + 0.38, [pal.wallHi, pal.wallBase, "#d4c3a3"], 10, 1.8, 1.9);
+          spawnPopup(evt.x, evt.y, "+" + (evt.pts != null ? evt.pts : 100), "#ffe678");
+          triggerShake(4.2, 0.19);
+        } else if (evt.type === "fire_immune") {
+          spawnBurst(evt.x, evt.y, ["#ffcf4a", "#ff6d24", "#ffffff"], 12, 2.0, -1.4);
+          spawnPopup(evt.x, evt.y - 0.2, "IMMUNE!", "#ffaa5c");
+          triggerShake(2.0, 0.1);
         } else if (evt.type === "boss_hit") {
           spawnBurst(evt.x, evt.y, ["#ffcf4a", "#ff5c42", "#ffffff"], 20, 2.9, 2.0);
           spawnPopup(evt.x, evt.y, "+250", "#ffcf4a");
@@ -555,6 +572,11 @@
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
       }
+      for (let i = crushAnims.length - 1; i >= 0; i--) {
+        const ca = crushAnims[i];
+        ca.timer += dt;
+        if (ca.timer >= ca.dur) crushAnims.splice(i, 1);
+      }
       for (let i = popups.length - 1; i >= 0; i--) {
         const pp = popups[i];
         pp.life -= dt;
@@ -571,6 +593,7 @@
     function resetEffects() {
       particles.length = 0;
       popups.length = 0;
+      crushAnims.length = 0;
       shakeTimer = 0;
       shakeStrength = 0;
     }
@@ -846,11 +869,14 @@
         const by = offsetY + Math.round(b.y * tileSize);
         const size = Math.round(tileSize * 1.18);
         const pad = Math.round((size - tileSize) / 2);
-        if (b.hitFlash > 0 && Math.floor(b.hitFlash * 20) % 2 === 0) {
-          ctx.filter = "brightness(2.4)";
-        }
         ctx.drawImage(ws.boss[fireFrame], bx - pad, by - pad - 2, size, size);
-        ctx.filter = "none";
+        if (b.hitFlash > 0 && Math.floor(b.hitFlash * 20) % 2 === 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = 0.72;
+          ctx.drawImage(ws.boss[fireFrame], bx - pad, by - pad - 2, size, size);
+          ctx.restore();
+        }
 
         // Crisp floating Boss HP bar
         const barW = Math.round(tileSize * 1.1);
