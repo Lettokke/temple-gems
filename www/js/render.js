@@ -815,6 +815,29 @@
         } else ctx.drawImage(staticSprites.snake[e.facing || "right"][f], ex, ey, tileSize, tileSize);
       }
 
+      // 4b. Active squash crush animations + expanding shockwave ring
+      for (let i = 0; i < crushAnims.length; i++) {
+        const ca = crushAnims[i];
+        const t = Math.min(1, ca.timer / ca.dur);
+        const cx = offsetX + Math.round((ca.x + 0.5) * tileSize);
+        const baseY = offsetY + Math.round((ca.y + 0.94) * tileSize);
+        const spr = ca.enemyType === "bat" ? staticSprites.bat[0]
+          : ca.enemyType === "spider" ? staticSprites.spider[0]
+            : staticSprites.snake.right[0];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        const squashW = Math.round(tileSize * (1.25 + t * 0.4));
+        const squashH = Math.max(3, Math.round(tileSize * (0.34 * (1 - t * 0.8))));
+        ctx.drawImage(spr, cx - Math.round(squashW / 2), baseY - squashH, squashW, squashH);
+        // Expanding impact ring
+        ctx.strokeStyle = "#fff6c2";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, offsetY + Math.round((ca.y + 0.65) * tileSize), Math.round(tileSize * (0.2 + t * 0.65)), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // 5. Boss Guardian (every 10 levels)
       if (state.boss && state.boss.alive) {
         const b = state.boss;
@@ -869,6 +892,26 @@
           dw,
           dh
         );
+      }
+
+      // 6b. Tutorial golden arrow above drop-stone on Level 3 (and first Stone Gate)
+      if (state.tutorialTarget && !state.tutorialDone && state.status === "playing") {
+        const tx = offsetX + Math.round((state.tutorialTarget.x + 0.5) * tileSize);
+        const ty = offsetY + Math.round(state.tutorialTarget.y * tileSize) - 6 + Math.round(Math.sin(state.time * 6) * 4);
+        ctx.fillStyle = "#1a1206";
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + 6);
+        ctx.lineTo(tx - 9, ty - 6);
+        ctx.lineTo(tx + 9, ty - 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ffe45e";
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + 3);
+        ctx.lineTo(tx - 6, ty - 5);
+        ctx.lineTo(tx + 6, ty - 5);
+        ctx.closePath();
+        ctx.fill();
       }
 
       // 7. Rising Lava surface (Volcano Core / combined hazard)

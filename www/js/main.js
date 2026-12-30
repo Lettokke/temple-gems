@@ -328,8 +328,12 @@
       prevHudSig = "";
       syncHud();
       setScreen("playing");
-      const title = state.isBoss ? ("BOSS · " + state.boss.name) : ("L" + levelNum + " · " + state.world.name);
-      showBanner(title, 2400);
+      const title = state.isBoss
+        ? ("BOSS · " + state.boss.name)
+        : state.tutorialHint
+          ? state.tutorialHint
+          : ("L" + levelNum + " · " + state.world.name);
+      showBanner(title, state.tutorialHint ? 3600 : 2400);
     }
 
     function startPortalWarp(nextLevelNum) {
@@ -535,8 +539,13 @@
         } else if (evt.type === "door_locked") {
           showBanner("Need " + evt.color.toUpperCase() + " Key", 1500);
         } else if (evt.type === "checkpoint") showBanner("Checkpoint Lit! +50", 1600);
-        else if (evt.type === "enemy_crush") showBanner("Crushed! +150", 1300);
-        else if (evt.type === "boss_hit") showBanner("Boss HP " + evt.hp + "/" + evt.maxHp, 1200);
+        else if (evt.type === "enemy_crush") {
+          state.tutorialDone = true;
+          const label = evt.enemyType === "bat" ? "Bat" : evt.enemyType === "spider" ? "Spider" : "Snake";
+          showBanner(label + " Crushed! +100", 1500);
+        } else if (evt.type === "fire_immune") {
+          showBanner("Fire Spirit is immune!", 1500);
+        } else if (evt.type === "boss_hit") showBanner("Boss HP " + evt.hp + "/" + evt.maxHp, 1200);
         else if (evt.type === "boss_defeated") showBanner("BOSS DEFEATED! +" + evt.pts, 2400);
         else if (evt.type === "wind_warn") showBanner("Sand Gust " + (evt.dir > 0 ? "→" : "←"), 1100);
         else if (evt.type === "death") {

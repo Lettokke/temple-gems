@@ -140,7 +140,15 @@
         case "push": noiseBurst(0.11, 420, 0.055); tone(110, 82, 0.1, "sawtooth", 0.032); break;
         case "thud": tone(105, 48, 0.11, "triangle", 0.075); noiseBurst(0.06, 280, 0.04); break;
         case "enemy_crush":
-        case "snake_crush": tone(220, 90, 0.12, "sawtooth", 0.055, 0); tone(520, 740, 0.09, "triangle", 0.05, 0.06); break;
+        case "snake_crush":
+          tone(135, 52, 0.14, "triangle", 0.1, 0);
+          noiseBurst(0.11, 520, 0.08);
+          tone(520, 880, 0.11, "sine", 0.065, 0.05);
+          break;
+        case "fire_immune":
+          noiseBurst(0.12, 2100, 0.06);
+          tone(680, 420, 0.09, "square", 0.035, 0);
+          break;
         case "boss_hit": tone(180, 70, 0.18, "sawtooth", 0.09, 0); tone(640, 320, 0.16, "square", 0.05, 0.04); break;
         case "boss_defeated":
           tone(330, 440, 0.12, "triangle", 0.08, 0);

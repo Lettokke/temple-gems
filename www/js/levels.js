@@ -247,8 +247,8 @@
     grid[h - 2][midX - 3] = TILE.SPIKES;
     grid[h - 2][midX + 3] = TILE.SPIKES;
 
-    // Boss entity patrolling central hall
-    const bossHp = Math.min(6, 2 + tier);
+    // Boss entity patrolling central hall (always takes 3 stone hits to defeat)
+    const bossHp = 3;
     const boss = {
       name: world.baseName + " Guardian",
       x: midX,
@@ -330,12 +330,174 @@
     return n;
   }
 
+  function buildLevel3Tutorial(world) {
+    // Deterministic Ice Cavern tutorial teaching stone-vs-snake crushing:
+    // Dig sand under O(6,4) to drop it straight onto the patrolling snake S(6,6),
+    // OR push O(3,3) off the left ledge.
+    const w = 13;
+    const h = 11;
+    const grid = makeGrid(w, h, TILE.EMPTY);
+    const ice = makeGrid(w, h, false);
+
+    const layout = [
+      "WWWWWWWWWWWWW",
+      "W*...k...W.EW",
+      "W.WW.WW..W.dW",
+      "W..O..#.W..WW",
+      "W..#..O.#...W",
+      "W..#..#.#..*W",
+      "W..#..S.#...W",
+      "W..WW#W#W#..W",
+      "W*..C...P..*W",
+      "W.*..#..#..*W",
+      "WWWWWWWWWWWWW"
+    ];
+
+    let spawn = { x: 7, y: 8 };
+    let exit = { x: 11, y: 1 };
+    const enemies = [];
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ch = layout[y][x];
+        if (ch === "P") { spawn = { x, y }; grid[y][x] = TILE.EMPTY; }
+        else if (ch === "S") {
+          enemies.push({ type: "snake", x, y, prevX: x, prevY: y, dx: -1, dy: 0, alive: true, animT: 1, facing: "left" });
+          grid[y][x] = TILE.EMPTY;
+        } else {
+          grid[y][x] = CHAR_TO_TILE[ch] != null ? CHAR_TO_TILE[ch] : TILE.EMPTY;
+        }
+      }
+    }
+
+    // Make door d(11,2) strictly guard exit E(11,1)
+    grid[1][10] = TILE.EMPTY;
+    grid[1][9] = TILE.WALL;
+    grid[2][10] = TILE.WALL;
+    grid[2][11] = TILE.DOOR_GOLD;
+    grid[3][11] = TILE.EMPTY;
+    grid[3][10] = TILE.EMPTY;
+
+    // Make snake lane wide horizontal patrol (cols 4..7 on row 6) right below boulder O(6,4)
+    grid[6][3] = TILE.WALL;
+    grid[6][4] = TILE.EMPTY;
+    grid[6][5] = TILE.EMPTY;
+    grid[6][6] = TILE.EMPTY;
+    grid[6][7] = TILE.EMPTY;
+    grid[6][8] = TILE.WALL;
+
+    // Open upper safe sand ledge directly under O(6,4) and open entry from left/right
+    grid[5][4] = TILE.EMPTY;
+    grid[5][5] = TILE.EMPTY;
+    grid[5][6] = TILE.SAND;
+    grid[5][7] = TILE.EMPTY;
+    grid[5][8] = TILE.EMPTY;
+    grid[5][9] = TILE.EMPTY;
+
+    // Safe bypass pillars / ice patches preserving Ice Cavern theme
+    for (let x = 8; x <= 10; x++) ice[8][x] = true;
+    for (let x = 4; x <= 6; x++) ice[9][x] = true;
+
+    const gemTotal = countTile(grid, TILE.GEM);
+    return {
+      levelNum: 3,
+      index: 2,
+      name: world.name + " · 3",
+      subtitle: "Stone Trap Tutorial",
+      tutorialHint: "Drop a stone on the snake! (+100)",
+      tutorialTarget: { x: 6, y: 4 },
+      hasStoneGate: true,
+      world,
+      isBoss: false,
+      boss: null,
+      width: w,
+      height: h,
+      grid,
+      ice,
+      snakes: enemies,
+      spawn,
+      exit,
+      sandTotal: countTile(grid, TILE.SAND),
+      gemTotal,
+      gemsNeeded: Math.max(4, gemTotal - 1),
+      timeLimit: 135,
+      seed: 3
+    };
+  }
+
+  // Embeds a guaranteed Stone-Kill Gate protecting the Exit Portal on selected later levels:
+  // Player enters from left (gx-1, 2), digs sand (gx, 2) under stone O(gx, 1),
+  // crushing patrolling snake S(gx, 3). Stone drops into recessed pit (gx, 4), clearing row 3 to E!
+  function carveStoneKillGate(grid, ice, w, h, enemies, reserved) {
+    const gx = w - 4;
+    const exit = { x: w - 2, y: 3 };
+    if (gx < 3 || h < 7) return null;
+
+    // Clear chamber box [gx-2..w-2] x [1..5]
+    for (let y = 1; y <= 5; y++) {
+      for (let x = gx - 2; x <= w - 2; x++) {
+        grid[y][x] = TILE.WALL;
+        if (ice && ice[y]) ice[y][x] = false;
+        reserved.add(x + "," + y);
+      }
+    }
+
+    // Upper stone-drop alcove (dig sand at (gx,2) to drop O(gx,1))
+    grid[1][gx] = TILE.BOULDER;
+    grid[2][gx - 2] = TILE.EMPTY;
+    grid[2][gx - 1] = TILE.EMPTY;
+    grid[2][gx] = TILE.SAND;
+
+    // Bridge row 3 guarded by snake S; exit at (w-2, 3)
+    grid[3][gx - 2] = TILE.EMPTY;
+    grid[3][gx - 1] = TILE.EMPTY;
+    grid[3][gx] = TILE.EMPTY;
+    grid[3][gx + 1] = TILE.EMPTY;
+    grid[3][w - 2] = TILE.EXIT;
+
+    // Recessed floor pit under (gx,3) so after crushing snake, stone settles out of walkway
+    grid[4][gx] = TILE.EMPTY;
+    grid[5][gx] = TILE.WALL;
+
+    // Clear approach corridor on left of gate so main chamber always connects cleanly
+    if (gx - 3 >= 1) {
+      grid[2][gx - 3] = TILE.EMPTY;
+      grid[3][gx - 3] = TILE.EMPTY;
+    }
+
+    // Remove any pre-existing enemies overlapping the gate chamber
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      if (enemies[i].x >= gx - 2 && enemies[i].x <= w - 2 && enemies[i].y >= 1 && enemies[i].y <= 5) {
+        enemies.splice(i, 1);
+      }
+    }
+
+    enemies.push({
+      type: "snake",
+      x: gx,
+      y: 3,
+      prevX: gx,
+      prevY: 3,
+      dx: 1,
+      dy: 0,
+      alive: true,
+      animT: 1,
+      facing: "right",
+      isGateGuard: true
+    });
+
+    return exit;
+  }
+
   function generateLevel(levelNum) {
     const n = Math.max(1, Math.floor(levelNum || 1));
     const world = TG.getWorldForLevel(n);
     const seed = (Math.imul(n, 0x9e3779b1) ^ 0x85ebca6b) >>> 0;
     const rng = createRng(seed);
 
+    if (n === 3) {
+      return buildLevel3Tutorial(world);
+    }
     if (n % 10 === 0) {
       return buildBossLevel(n, world, rng);
     }
@@ -392,51 +554,67 @@
     if (spawn.x < w - 2 && grid[spawn.y][spawn.x + 1] === TILE.WALL) grid[spawn.y][spawn.x + 1] = TILE.EMPTY;
     if (spawn.y > 1 && grid[spawn.y - 1][spawn.x] === TILE.WALL) grid[spawn.y - 1][spawn.x] = TILE.SAND;
 
-    // Pick exit near top row (farthest open slot in top 2 rows)
-    const exitCandidates = [];
-    for (let x = 1; x < w - 1; x++) {
-      if (grid[1][x] !== TILE.WALL) exitCandidates.push({ x, y: 1 });
-    }
-    const exit = exitCandidates.length > 0
-      ? exitCandidates[Math.floor(rng() * exitCandidates.length)]
-      : { x: w - 2, y: 1 };
-    grid[exit.y][exit.x] = TILE.EXIT;
-    if (exit.y + 1 < h - 1 && grid[exit.y + 1][exit.x] === TILE.WALL) {
-      grid[exit.y + 1][exit.x] = TILE.EMPTY;
+    const reserved = new Set([spawn.x + "," + spawn.y]);
+    const gateEnemies = [];
+    const wantStoneGate = (n === 5 || n === 7 || (n >= 11 && n % 4 === 3));
+    let exit;
+    let hasStoneGate = false;
+    let gateTarget = null;
+
+    if (wantStoneGate) {
+      const gateExit = carveStoneKillGate(grid, ice, w, h, gateEnemies, reserved);
+      if (gateExit) {
+        exit = gateExit;
+        hasStoneGate = true;
+        gateTarget = { x: w - 4, y: 1 };
+      }
     }
 
-    // Ensure full map connectedness before adding doors/hazards
+    if (!exit) {
+      const exitCandidates = [];
+      for (let x = 1; x < w - 1; x++) {
+        if (grid[1][x] !== TILE.WALL) exitCandidates.push({ x, y: 1 });
+      }
+      exit = exitCandidates.length > 0
+        ? exitCandidates[Math.floor(rng() * exitCandidates.length)]
+        : { x: w - 2, y: 1 };
+      grid[exit.y][exit.x] = TILE.EXIT;
+      if (exit.y + 1 < h - 1 && grid[exit.y + 1][exit.x] === TILE.WALL) {
+        grid[exit.y + 1][exit.x] = TILE.EMPTY;
+      }
+    }
+    reserved.add(exit.x + "," + exit.y);
+
+    // Ensure full map connectedness (carve to gate entrance if stone gate is active)
+    const connectTarget = hasStoneGate ? { x: Math.max(1, w - 7), y: 3 } : exit;
     const baseCheck = verifySolvable(grid, w, h, spawn, exit, 0, false);
     if (!baseCheck.exitReached) {
-      // Guaranteed straight shaft carve fallback
       let cx = spawn.x;
       let cy = spawn.y;
-      while (cy !== exit.y) {
-        cy += cy > exit.y ? -1 : 1;
-        if (grid[cy][cx] === TILE.WALL) grid[cy][cx] = TILE.SAND;
+      while (cx !== connectTarget.x) {
+        cx += cx > connectTarget.x ? -1 : 1;
+        if (!reserved.has(cx + "," + cy) && grid[cy][cx] === TILE.WALL) grid[cy][cx] = TILE.SAND;
       }
-      while (cx !== exit.x) {
-        cx += cx > exit.x ? -1 : 1;
-        if (grid[cy][cx] === TILE.WALL) grid[cy][cx] = TILE.SAND;
+      while (cy !== connectTarget.y) {
+        cy += cy > connectTarget.y ? -1 : 1;
+        if (!reserved.has(cx + "," + cy) && grid[cy][cx] === TILE.WALL) grid[cy][cx] = TILE.SAND;
       }
+      if (hasStoneGate && grid[3][w - 7] === TILE.WALL) grid[3][w - 7] = TILE.EMPTY;
     }
 
-    // Step 4: Collect all reachable non-special cells
+    // Step 4: Collect all reachable non-special cells (excluding reserved gate cells)
     const reach0 = verifySolvable(grid, w, h, spawn, exit, 0, false).reachable;
     const freeCells = [];
     reach0.forEach(function (k) {
+      if (reserved.has(k)) return;
       const parts = k.split(",");
-      const x = Number(parts[0]);
-      const y = Number(parts[1]);
-      if ((x === spawn.x && y === spawn.y) || (x === exit.x && y === exit.y)) return;
-      freeCells.push({ x, y });
+      freeCells.push({ x: Number(parts[0]), y: Number(parts[1]) });
     });
     shuffle(rng, freeCells);
 
     // Step 5: Place Keys & Locked Doors (levels 3+, up to 3 colors, always verified!)
     const desiredKeys = n < 3 ? 0 : n < 6 ? 1 : n < 13 ? 2 : 3;
     const keyColors = ["gold", "blue", "red"];
-    const reserved = new Set([spawn.x + "," + spawn.y, exit.x + "," + exit.y]);
     let placedDoors = 0;
 
     for (let kc = 0; kc < desiredKeys; kc++) {
@@ -618,11 +796,15 @@
       reserved.add(ek);
     }
 
+    for (let g = 0; g < gateEnemies.length; g++) {
+      enemies.push(gateEnemies[g]);
+    }
+
     // Step 12: Slippery Ice patches for ice-hazard worlds
     if (world.hazards.indexOf("ice") !== -1) {
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
-          if (grid[y][x] === TILE.EMPTY && !(x === spawn.x && y === spawn.y) && rng() < 0.45) {
+          if (grid[y][x] === TILE.EMPTY && !(x === spawn.x && y === spawn.y) && !reserved.has(x + "," + y) && rng() < 0.45) {
             ice[y][x] = true;
           }
         }
@@ -637,7 +819,10 @@
       levelNum: n,
       index: n - 1,
       name: world.name + " · " + n,
-      subtitle: world.hazardLabel,
+      subtitle: hasStoneGate ? (world.hazardLabel + " · Stone Gate") : world.hazardLabel,
+      tutorialHint: hasStoneGate && n === 5 ? "Clear the gate snake with the stone!" : "",
+      tutorialTarget: gateTarget,
+      hasStoneGate,
       world,
       isBoss: false,
       boss: null,

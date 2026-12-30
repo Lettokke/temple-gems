@@ -96,6 +96,10 @@
       hasLowG,
       hasDark,
       isBoss: parsed.isBoss,
+      tutorialHint: parsed.tutorialHint || "",
+      tutorialTarget: parsed.tutorialTarget || null,
+      tutorialDone: false,
+      hasStoneGate: Boolean(parsed.hasStoneGate),
       boss: cloneBoss(parsed.boss),
       width: parsed.width,
       height: parsed.height,
@@ -610,24 +614,41 @@
           }
 
           if (bossBelow) {
-            if (wasFalling) {
-              // Shatter boulder on boss to deal 1 HP damage!
-              state.grid[y][x] = TILE.EMPTY;
-              state.falling[y][x] = false;
-              delete state.tileAnims[animKey(x, y)];
-              damageBoss(state, x, y + 1);
-            }
+            // Unsupported stone directly above the boss drops and damages it (3 hits to defeat)
+            state.grid[y][x] = TILE.EMPTY;
+            state.falling[y][x] = false;
+            delete state.tileAnims[animKey(x, y)];
+            damageBoss(state, x, y + 1);
             continue;
           }
 
           if (enemyBelow) {
-            if (wasFalling) {
-              enemyBelow.alive = false;
-              addScore(state, 150);
-              emit(state, { type: "enemy_crush", enemyType: enemyBelow.type, x, y: y + 1, pts: 150 });
-              moveFallable(state, x, y, x, y + 1, true);
-              moved.add(animKey(x, y + 1));
+            if (enemyBelow.type === "fire") {
+              // Fire spirits are immune to falling stones
+              if (wasFalling) {
+                state.falling[y][x] = false;
+                emit(state, { type: "fire_immune", x, y: y + 1 });
+              }
+              continue;
             }
+
+            // Crush snakes, spiders, and bats even if the unsupported stone was not already moving
+            const crushedType = enemyBelow.type;
+            const groundBelowEnemy = (y + 2 >= h) || state.grid[y + 2][x] !== TILE.EMPTY;
+            enemyBelow.alive = false;
+            addScore(state, 100);
+            moveFallable(state, x, y, x, y + 1, !groundBelowEnemy);
+            moved.add(animKey(x, y + 1));
+            emit(state, {
+              type: "enemy_crush",
+              enemyType: crushedType,
+              x,
+              y: y + 1,
+              fromX: x,
+              fromY: y,
+              tile,
+              pts: 100
+            });
             continue;
           }
 
