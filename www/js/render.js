@@ -454,6 +454,210 @@
     return c;
   }
 
+  function buildSpikesSprite(glint) {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+
+    // Recessed dark iron/stone floor grate
+    px(ctx, 1, 10, 14, 5, "#191410");
+    px(ctx, 2, 11, 12, 3, "#3c352d");
+    px(ctx, 2, 13, 12, 1, "#27211c");
+
+    // Three forged temple spikes
+    const xs = [2, 6, 10];
+    for (let i = 0; i < xs.length; i++) {
+      const sx = xs[i];
+      px(ctx, sx, 9, 4, 3, "#4e4942");
+      px(ctx, sx + 1, 5, 2, 5, "#878177");
+      px(ctx, sx + 1, 3, 2, 2, "#b5afa4");
+      px(ctx, sx + 1, 2, 1, 2, "#d8d1c5");
+      // Metallic dark right edge
+      px(ctx, sx + 2, 5, 1, 6, "#57524a");
+      px(ctx, sx + 3, 9, 1, 3, "#3b3630");
+    }
+
+    if (glint) {
+      px(ctx, 7, 1, 1, 2, "#fff5cc");
+      px(ctx, 6, 2, 3, 1, "#fff5cc");
+    }
+
+    return c;
+  }
+
+  function buildKeySprite(colorName) {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+    const pal = colorName === "blue"
+      ? { ol: "#0f233c", hi: "#a8dcff", mid: "#429eff", dark: "#225ea8" }
+      : colorName === "red"
+        ? { ol: "#3b1014", hi: "#ffb0b0", mid: "#eb4e4e", dark: "#9e2428" }
+        : { ol: "#36250a", hi: "#fff1a8", mid: "#f0be40", dark: "#a87918" };
+
+    // Ornate bow (ring head)
+    px(ctx, 3, 4, 5, 1, pal.ol);
+    px(ctx, 2, 5, 7, 5, pal.ol);
+    px(ctx, 3, 10, 5, 1, pal.ol);
+    px(ctx, 3, 5, 5, 5, pal.mid);
+    px(ctx, 3, 5, 3, 2, pal.hi);
+    px(ctx, 5, 8, 3, 2, pal.dark);
+    px(ctx, 4, 6, 2, 2, pal.ol); // ring hole
+
+    // Shaft & teeth
+    px(ctx, 8, 6, 6, 4, pal.ol);
+    px(ctx, 8, 7, 6, 2, pal.mid);
+    px(ctx, 8, 7, 5, 1, pal.hi);
+    px(ctx, 10, 9, 2, 3, pal.ol);
+    px(ctx, 12, 9, 2, 2, pal.ol);
+    px(ctx, 10, 9, 1, 2, pal.dark);
+    px(ctx, 12, 9, 1, 1, pal.mid);
+
+    return c;
+  }
+
+  function buildDoorSprite(colorName) {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+    const pal = colorName === "blue"
+      ? { frame: "#3a78c2", hi: "#7ec2ff", dark: "#1e416e", gem: "#8ef0ff" }
+      : colorName === "red"
+        ? { frame: "#c23a3e", hi: "#ff8c8f", dark: "#6e1d20", gem: "#ffd1a8" }
+        : { frame: "#c89632", hi: "#ffdf78", dark: "#755214", gem: "#fff6bf" };
+
+    // Stone border frame
+    px(ctx, 0, 0, 16, 16, "#2c241c");
+    px(ctx, 1, 1, 14, 14, pal.frame);
+    px(ctx, 1, 1, 14, 2, pal.hi);
+    px(ctx, 1, 13, 14, 2, pal.dark);
+
+    // Recessed heavy panel
+    px(ctx, 3, 3, 10, 10, "#3b2c20");
+    px(ctx, 4, 4, 8, 8, "#4c3929");
+    // Cross reinforcement bars
+    px(ctx, 3, 7, 10, 2, pal.dark);
+    px(ctx, 7, 3, 2, 10, pal.dark);
+    px(ctx, 4, 7, 8, 1, pal.frame);
+
+    // Corner rivets
+    px(ctx, 2, 2, 1, 1, pal.hi);
+    px(ctx, 13, 2, 1, 1, pal.hi);
+    px(ctx, 2, 13, 1, 1, pal.dark);
+    px(ctx, 13, 13, 1, 1, pal.dark);
+
+    // Center keyhole crest
+    px(ctx, 6, 5, 4, 6, "#1f1712");
+    px(ctx, 7, 6, 2, 2, pal.gem);
+    px(ctx, 7, 8, 2, 2, pal.hi);
+
+    return c;
+  }
+
+  function buildCheckpointSprite(lit, frame) {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+
+    // Stone pedestal base
+    px(ctx, 3, 12, 10, 3, "#1f1914");
+    px(ctx, 4, 11, 8, 3, "#6b6154");
+    px(ctx, 4, 11, 8, 1, "#948774");
+    px(ctx, 5, 8, 6, 4, "#544c42");
+    // Bronze bowl
+    px(ctx, 3, 6, 10, 3, "#2a1e13");
+    px(ctx, 4, 6, 8, 2, lit ? "#d49b44" : "#735b38");
+    px(ctx, 4, 6, 8, 1, lit ? "#ffd578" : "#8f744a");
+
+    if (!lit) {
+      // Unlit embers / charcoal
+      px(ctx, 5, 5, 6, 1, "#4a433d");
+      px(ctx, 6, 4, 4, 1, "#625a52");
+    } else {
+      // Blazing pixel flame
+      const shift = frame === 1 ? 1 : 0;
+      px(ctx, 5, 3, 6, 4, "#d95b16");
+      px(ctx, 6, 2 + shift, 4, 4, "#ff9d2e");
+      px(ctx, 7 - shift, 1, 2, 3, "#ffcf4a");
+      px(ctx, 7, 4, 2, 2, "#fff7b8");
+    }
+
+    return c;
+  }
+
+  function buildSnakeSprite(facing, frame) {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+
+    const OL = "#132414";
+    const DARK = "#26632c";
+    const MID = "#3fa142";
+    const HI = "#7de065";
+    const BELLY = "#cfe087";
+    const EYE = "#ffdf40";
+    const TONGUE = "#f04545";
+
+    const wave = frame === 1 ? 1 : 0;
+    const base = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const bctx = base.getContext("2d");
+
+    if (facing === "right" || facing === "left") {
+      // Slithering viper drawn facing RIGHT
+      // Tail wave
+      px(bctx, 1, 9 + wave, 3, 2, OL);
+      px(bctx, 2, 9 + wave, 2, 1, DARK);
+      // Coiled body
+      px(bctx, 3, 7 - wave, 4, 4, OL);
+      px(bctx, 4, 8 - wave, 3, 2, MID);
+      px(bctx, 4, 7 - wave, 2, 1, HI);
+      px(bctx, 6, 9 + wave, 4, 3, OL);
+      px(bctx, 7, 10 + wave, 3, 1, BELLY);
+      px(bctx, 7, 9 + wave, 2, 1, MID);
+      // Raised hood & head
+      px(bctx, 9, 5, 5, 6, OL);
+      px(bctx, 10, 6, 3, 4, MID);
+      px(bctx, 10, 5, 3, 1, HI);
+      px(bctx, 11, 8, 2, 2, BELLY);
+      // Fierce glowing eye
+      px(bctx, 12, 6, 1, 1, EYE);
+      // Flickering forked tongue
+      if (frame === 1) {
+        px(bctx, 14, 8, 2, 1, TONGUE);
+        px(bctx, 15, 7, 1, 1, TONGUE);
+      }
+
+      if (facing === "left") {
+        ctx.save();
+        ctx.translate(SPRITE_SIZE, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(base, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.drawImage(base, 0, 0);
+      }
+    } else {
+      // Vertical snake (front/down or up)
+      px(ctx, 4, 1 + wave, 8, 5, OL);
+      px(ctx, 5, 2 + wave, 6, 3, MID);
+      px(ctx, 5, 2 + wave, 4, 1, HI);
+      // S-curve body
+      px(ctx, 6 - wave, 6, 5, 4, OL);
+      px(ctx, 7 - wave, 7, 3, 2, DARK);
+      px(ctx, 5 + wave, 9, 5, 4, OL);
+      px(ctx, 6 + wave, 10, 3, 2, MID);
+      if (facing === "down") {
+        // Head facing viewer
+        px(ctx, 5, 3, 6, 4, OL);
+        px(ctx, 6, 4, 4, 2, HI);
+        px(ctx, 6, 5, 1, 1, EYE);
+        px(ctx, 9, 5, 1, 1, EYE);
+        if (frame === 1) {
+          px(ctx, 7, 7, 2, 2, TONGUE);
+        }
+      } else {
+        px(ctx, 7, 13, 2, 2, DARK);
+      }
+    }
+
+    return c;
+  }
+
   function createRenderer(canvas) {
     const ctx = canvas.getContext("2d");
     const sprites = {
@@ -463,6 +667,25 @@
       wallMossy: [buildWallTile(0, true), buildWallTile(1, true)],
       gem: [buildGemSprite(0), buildGemSprite(1), buildGemSprite(2)],
       boulder: buildBoulderSprite(),
+      spikes: [buildSpikesSprite(false), buildSpikesSprite(true)],
+      keys: {
+        gold: buildKeySprite("gold"),
+        blue: buildKeySprite("blue"),
+        red: buildKeySprite("red")
+      },
+      doors: {
+        gold: buildDoorSprite("gold"),
+        blue: buildDoorSprite("blue"),
+        red: buildDoorSprite("red")
+      },
+      checkpointOff: buildCheckpointSprite(false, 0),
+      checkpointOn: [buildCheckpointSprite(true, 0), buildCheckpointSprite(true, 1)],
+      snakes: {
+        left: [buildSnakeSprite("left", 0), buildSnakeSprite("left", 1)],
+        right: [buildSnakeSprite("right", 0), buildSnakeSprite("right", 1)],
+        up: [buildSnakeSprite("up", 0), buildSnakeSprite("up", 1)],
+        down: [buildSnakeSprite("down", 0), buildSnakeSprite("down", 1)]
+      },
       exitClosed: buildExitSprite(false, false),
       exitOpen: [buildExitSprite(true, false), buildExitSprite(true, true)],
       player: {
@@ -565,6 +788,22 @@
           spawnBurst(evt.x, evt.y, ["#e2ba70", "#c99044", "#a9712c", "#8c5920"], 12, 1.8, 4.2);
         } else if (evt.type === "gem") {
           spawnBurst(evt.x, evt.y, ["#87fff0", "#30ccb9", "#fff4b8", "#ffffff"], 14, 2.2, 1.2);
+        } else if (evt.type === "key") {
+          const kc = evt.color === "blue" ? ["#96d6ff", "#429eff", "#ffffff"]
+            : evt.color === "red" ? ["#ffb0b0", "#eb4e4e", "#ffffff"]
+              : ["#fff1a8", "#f0be40", "#ffffff"];
+          spawnBurst(evt.x, evt.y, kc, 12, 1.9, 1.0);
+        } else if (evt.type === "door_open") {
+          const dc = evt.color === "blue" ? ["#7ec2ff", "#3a78c2", "#fff5cc"]
+            : evt.color === "red" ? ["#ff8c8f", "#c23a3e", "#fff5cc"]
+              : ["#ffdf78", "#c89632", "#fff5cc"];
+          spawnBurst(evt.x, evt.y, dc, 14, 2.0, 2.6);
+          triggerShake(2.0, 0.12);
+        } else if (evt.type === "checkpoint") {
+          spawnBurst(evt.x, evt.y - 0.1, ["#fff7b8", "#ffcf4a", "#ff9d2e", "#d95b16"], 16, 2.0, -1.2);
+        } else if (evt.type === "snake_crush") {
+          spawnBurst(evt.x, evt.y, ["#7de065", "#3fa142", "#26632c", "#f04545"], 14, 2.2, 3.2);
+          triggerShake(3.2, 0.15);
         } else if (evt.type === "exit_open") {
           spawnBurst(evt.x, evt.y, ["#fff2ae", "#7fffea", "#ffd46b", "#ffffff"], 18, 2.4, -0.4);
           triggerShake(2.5, 0.16);
@@ -576,7 +815,7 @@
         } else if (evt.type === "death") {
           spawnBurst(evt.x, evt.y, ["#e86048", "#ffbe73", "#a3998b", "#ffffff"], 18, 2.6, 3.0);
           triggerShake(6, 0.28);
-        } else if (evt.type === "bump" || evt.type === "exit_locked") {
+        } else if (evt.type === "bump" || evt.type === "exit_locked" || evt.type === "door_locked") {
           spawnBumpDust(evt.x, evt.y, evt.dir);
         }
       }
@@ -625,6 +864,20 @@
       };
     }
 
+    function drawFloorBase(x, y, drawX, drawY, h, state) {
+      ctx.drawImage(sprites.empty[h % sprites.empty.length], drawX, drawY, tileSize, tileSize);
+      if (y > 0) {
+        const above = state.grid[y - 1][x];
+        if (above === TILE.WALL) {
+          ctx.fillStyle = "rgba(12, 8, 5, 0.42)";
+          ctx.fillRect(drawX, drawY, tileSize, Math.max(4, Math.round(tileSize * 0.16)));
+        } else if (above === TILE.SAND) {
+          ctx.fillStyle = "rgba(12, 8, 5, 0.28)";
+          ctx.fillRect(drawX, drawY, tileSize, Math.max(3, Math.round(tileSize * 0.10)));
+        }
+      }
+    }
+
     function render(state) {
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -648,8 +901,10 @@
 
       const gemPhase = Math.floor(state.time * 4);
       const exitPulse = Math.floor(state.time * 4.5) % 2;
+      const fireFrame = Math.floor(state.time * 6) % 2;
+      const spikeGlint = Math.floor(state.time * 2.5) % 6 === 0;
+      const snakeFrame = Math.floor(state.time * 5.5) % 2;
 
-      // Pass 1: static floor, walls, sand, exit
       const dynamicItems = [];
       for (let y = startY; y <= endY; y++) {
         for (let x = startX; x <= endX; x++) {
@@ -659,17 +914,7 @@
           const h = hash2(x, y);
 
           if (tile === TILE.EMPTY || tile === TILE.GEM || tile === TILE.BOULDER) {
-            ctx.drawImage(sprites.empty[h % sprites.empty.length], drawX, drawY, tileSize, tileSize);
-            if (y > 0) {
-              const above = state.grid[y - 1][x];
-              if (above === TILE.WALL) {
-                ctx.fillStyle = "rgba(12, 8, 5, 0.42)";
-                ctx.fillRect(drawX, drawY, tileSize, Math.max(4, Math.round(tileSize * 0.16)));
-              } else if (above === TILE.SAND) {
-                ctx.fillStyle = "rgba(12, 8, 5, 0.28)";
-                ctx.fillRect(drawX, drawY, tileSize, Math.max(3, Math.round(tileSize * 0.10)));
-              }
-            }
+            drawFloorBase(x, y, drawX, drawY, h, state);
             if (tile === TILE.GEM || tile === TILE.BOULDER) {
               dynamicItems.push({ tile, x, y, h });
             }
@@ -689,6 +934,31 @@
             const showMoss = exposedTop && (h % 5 < 2);
             const bank = showMoss ? sprites.wallMossy : sprites.wall;
             ctx.drawImage(bank[h % bank.length], drawX, drawY, tileSize, tileSize);
+          } else if (tile === TILE.SPIKES) {
+            drawFloorBase(x, y, drawX, drawY, h, state);
+            ctx.drawImage(sprites.spikes[spikeGlint && (h % 2 === 0) ? 1 : 0], drawX, drawY, tileSize, tileSize);
+          } else if (tile === TILE.KEY_GOLD || tile === TILE.KEY_BLUE || tile === TILE.KEY_RED) {
+            drawFloorBase(x, y, drawX, drawY, h, state);
+            const kc = TG.KEY_COLORS[tile];
+            const bob = Math.round(Math.sin(state.time * 4.2 + h) * (tileSize * 0.04));
+            ctx.drawImage(sprites.keys[kc], drawX, drawY + bob, tileSize, tileSize);
+          } else if (tile === TILE.DOOR_GOLD || tile === TILE.DOOR_BLUE || tile === TILE.DOOR_RED) {
+            const dc = TG.DOOR_COLORS[tile];
+            ctx.drawImage(sprites.doors[dc], drawX, drawY, tileSize, tileSize);
+          } else if (tile === TILE.CHECKPOINT) {
+            drawFloorBase(x, y, drawX, drawY, h, state);
+            const lit = state.activeCheckpoint && state.activeCheckpoint.x === x && state.activeCheckpoint.y === y;
+            ctx.drawImage(lit ? sprites.checkpointOn[fireFrame] : sprites.checkpointOff, drawX, drawY, tileSize, tileSize);
+            if (lit) {
+              const fg = ctx.createRadialGradient(
+                drawX + tileSize / 2, drawY + tileSize * 0.35, tileSize * 0.08,
+                drawX + tileSize / 2, drawY + tileSize * 0.35, tileSize * 0.85
+              );
+              fg.addColorStop(0, "rgba(255, 190, 72, 0.28)");
+              fg.addColorStop(1, "rgba(255, 140, 32, 0)");
+              ctx.fillStyle = fg;
+              ctx.fillRect(drawX - tileSize / 2, drawY - tileSize / 2, tileSize * 2, tileSize * 2);
+            }
           } else if (tile === TILE.EXIT) {
             const spr = state.exitOpen ? sprites.exitOpen[exitPulse] : sprites.exitClosed;
             ctx.drawImage(spr, drawX, drawY, tileSize, tileSize);
@@ -703,12 +973,12 @@
               ctx.fillRect(drawX - tileSize / 2, drawY - tileSize / 2, tileSize * 2, tileSize * 2);
             }
           } else {
-            ctx.drawImage(sprites.empty[h % sprites.empty.length], drawX, drawY, tileSize, tileSize);
+            drawFloorBase(x, y, drawX, drawY, h, state);
           }
         }
       }
 
-      // Pass 2: dynamic fallable gems and boulders (with smooth interpolation!)
+      // Pass 2: dynamic fallable gems and boulders
       for (let i = 0; i < dynamicItems.length; i++) {
         const item = dynamicItems[i];
         const pos = getDrawCoords(state, item.x, item.y);
@@ -730,30 +1000,48 @@
         }
       }
 
-      // Draw explorer
+      // Pass 3: patrolling snakes
+      if (state.snakes) {
+        for (let i = 0; i < state.snakes.length; i++) {
+          const s = state.snakes[i];
+          if (!s.alive) continue;
+          const t = s.animT != null ? s.animT : 1;
+          const rx = s.prevX + (s.x - s.prevX) * t;
+          const ry = s.prevY + (s.y - s.prevY) * t;
+          const sx = offsetX + Math.round(rx * tileSize);
+          const sy = offsetY + Math.round(ry * tileSize);
+          ctx.fillStyle = "rgba(10, 6, 3, 0.42)";
+          ctx.fillRect(sx + Math.round(tileSize * 0.2), sy + Math.round(tileSize * 0.82), Math.round(tileSize * 0.6), Math.max(3, Math.round(tileSize * 0.12)));
+          const sSpr = sprites.snakes[s.facing || "right"][(snakeFrame + i) % 2];
+          ctx.drawImage(sSpr, sx, sy, tileSize, tileSize);
+        }
+      }
+
+      // Draw explorer (hidden briefly during respawn burst)
       const p = state.player;
       const pxPos = offsetX + Math.round(p.renderX * tileSize);
       const pyPos = offsetY + Math.round(p.renderY * tileSize);
 
-      // Soft ground shadow
-      ctx.fillStyle = "rgba(10, 6, 3, 0.45)";
-      const shW = Math.round(tileSize * 0.56);
-      const shH = Math.max(4, Math.round(tileSize * 0.14));
-      ctx.fillRect(
-        pxPos + Math.round((tileSize - shW) / 2),
-        pyPos + Math.round(tileSize * 0.84),
-        shW,
-        shH
-      );
+      if (state.status !== "respawning" && state.status !== "game_over") {
+        ctx.fillStyle = "rgba(10, 6, 3, 0.45)";
+        const shW = Math.round(tileSize * 0.56);
+        const shH = Math.max(4, Math.round(tileSize * 0.14));
+        ctx.fillRect(
+          pxPos + Math.round((tileSize - shW) / 2),
+          pyPos + Math.round(tileSize * 0.84),
+          shW,
+          shH
+        );
 
-      let frameIdx = 0;
-      if (p.moving) {
-        const phase = p.moveTimer / p.moveDuration;
-        frameIdx = phase < 0.55 ? (p.stepToggle === 0 ? 1 : 2) : 0;
+        let frameIdx = 0;
+        if (p.moving) {
+          const phase = p.moveTimer / p.moveDuration;
+          frameIdx = phase < 0.55 ? (p.stepToggle === 0 ? 1 : 2) : 0;
+        }
+        const pSprite = sprites.player[p.facing][frameIdx];
+        const idleBob = !p.moving ? Math.round(Math.sin(state.time * 4.2) * (tileSize * 0.015)) : 0;
+        ctx.drawImage(pSprite, pxPos, pyPos + idleBob, tileSize, tileSize);
       }
-      const pSprite = sprites.player[p.facing][frameIdx];
-      const idleBob = !p.moving ? Math.round(Math.sin(state.time * 4.2) * (tileSize * 0.015)) : 0;
-      ctx.drawImage(pSprite, pxPos, pyPos + idleBob, tileSize, tileSize);
 
       // Dig/bump particles
       for (const pt of particles) {

@@ -42,24 +42,34 @@
     "P": TILE.EMPTY
   };
 
-  // Stage 3 test chamber: falling boulders & gems, rolling stacks, safe hold-up, sideways pushing.
+  const KEY_COLORS = {
+    [TILE.KEY_GOLD]: "gold",
+    [TILE.KEY_BLUE]: "blue",
+    [TILE.KEY_RED]: "red"
+  };
+
+  const DOOR_COLORS = {
+    [TILE.DOOR_GOLD]: "gold",
+    [TILE.DOOR_BLUE]: "blue",
+    [TILE.DOOR_RED]: "red"
+  };
+
+  // Stage 4 showcase chamber: snakes, spikes, gold/blue/red keys & doors, checkpoint, boulders, gems.
   const LEVELS = [
     {
-      name: "Rolling Vault",
-      gemsNeeded: 7,
+      name: "Serpent Locks",
+      gemsNeeded: 6,
       map: [
         "WWWWWWWWWWWWWWWWW",
-        "W...O..*..O...E.W",
-        "W..###.###.###..W",
-        "W...O...*...O...W",
-        "W.WW###.#.###WW.W",
-        "W.*..O..P..O..*.W",
-        "W.##.###.###.##.W",
-        "W..O..*...*..O..W",
-        "W.####..O..####.W",
-        "W..*..#...#..*..W",
-        "W.WW..##.##..WW.W",
-        "W.....*...*.....W",
+        "W*..k..W...r..E.W",
+        "W.WW#..d..#W##R#W",
+        "W..#O..W.S.*..W.W",
+        "W#.#...#...W..#.W",
+        "W..#.C.P..bW^.*.W",
+        "W*#WWW###W#W.##.W",
+        "W..B...*...#.V..W",
+        "W.^#..O#O..#....W",
+        "W..#..*.*..#.*..W",
         "WWWWWWWWWWWWWWWWW"
       ]
     }
@@ -94,12 +104,12 @@
           spawn = { x, y };
         }
         if (ch === "S") {
-          snakes.push({ x, y, prevX: x, prevY: y, dx: 1, dy: 0, alive: true });
+          snakes.push({ x, y, prevX: x, prevY: y, dx: 1, dy: 0, alive: true, animT: 1, facing: "right" });
           row.push(TILE.EMPTY);
           continue;
         }
         if (ch === "V") {
-          snakes.push({ x, y, prevX: x, prevY: y, dx: 0, dy: 1, alive: true });
+          snakes.push({ x, y, prevX: x, prevY: y, dx: 0, dy: 1, alive: true, animT: 1, facing: "down" });
           row.push(TILE.EMPTY);
           continue;
         }
@@ -132,6 +142,8 @@
   }
 
   TG.TILE = TILE;
+  TG.KEY_COLORS = KEY_COLORS;
+  TG.DOOR_COLORS = DOOR_COLORS;
   TG.LEVELS = LEVELS;
   TG.parseLevel = parseLevel;
 })(window);
