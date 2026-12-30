@@ -1,0 +1,186 @@
+(function (global) {
+  "use strict";
+
+  const TG = (global.TempleGems = global.TempleGems || {});
+  const MUTE_KEY = "temple_gems_muted_v1";
+
+  function createAudio() {
+    let ctx = null;
+    let muted = false;
+
+    try {
+      muted = global.localStorage && global.localStorage.getItem(MUTE_KEY) === "1";
+    } catch (_) {
+      muted = false;
+    }
+
+    function ensureContext() {
+      if (muted) return null;
+      if (!ctx) {
+        const AC = global.AudioContext || global.webkitAudioContext;
+        if (!AC) return null;
+        try {
+          ctx = new AC();
+        } catch (_) {
+          return null;
+        }
+      }
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(function () {});
+      }
+      return ctx;
+    }
+
+    function tone(freq, endFreq, dur, type, vol, delay) {
+      const ac = ensureContext();
+      if (!ac) return;
+      const now = ac.currentTime + (delay || 0);
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type || "square";
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq && endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol || 0.08, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    }
+
+    function noiseBurst(dur, filterFreq, vol) {
+      const ac = ensureContext();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const bufSize = Math.max(1, Math.floor(ac.sampleRate * dur));
+      const buffer = ac.createBuffer(1, bufSize, ac.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const src = ac.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = ac.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(filterFreq || 900, now);
+      filter.Q.setValueAtTime(1.1, now);
+
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(vol || 0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ac.destination);
+      src.start(now);
+      src.stop(now + dur + 0.01);
+    }
+
+    function play(eventName) {
+      if (muted) return;
+      switch (eventName) {
+        case "step":
+          tone(160, 120, 0.04, "triangle", 0.03);
+          break;
+        case "dig":
+          noiseBurst(0.065, 1150, 0.055);
+          tone(180, 110, 0.045, "triangle", 0.03);
+          break;
+        case "gem":
+          tone(660, 880, 0.08, "triangle", 0.09, 0);
+          tone(990, 1320, 0.12, "sine", 0.08, 0.05);
+          break;
+        case "key":
+          tone(587, 740, 0.07, "square", 0.05, 0);
+          tone(880, 1175, 0.11, "triangle", 0.08, 0.06);
+          break;
+        case "door_open":
+          tone(330, 440, 0.08, "square", 0.05, 0);
+          tone(494, 659, 0.12, "triangle", 0.07, 0.06);
+          break;
+        case "door_locked":
+        case "exit_locked":
+        case "bump":
+          tone(125, 85, 0.06, "square", 0.04);
+          break;
+        case "push":
+          noiseBurst(0.11, 420, 0.06);
+          tone(110, 82, 0.1, "sawtooth", 0.035);
+          break;
+        case "thud":
+          tone(105, 48, 0.11, "triangle", 0.08);
+          noiseBurst(0.06, 280, 0.04);
+          break;
+        case "snake_crush":
+          tone(220, 90, 0.12, "sawtooth", 0.06, 0);
+          tone(520, 740, 0.09, "triangle", 0.05, 0.06);
+          break;
+        case "checkpoint":
+          tone(392, 392, 0.09, "triangle", 0.07, 0);
+          tone(494, 494, 0.09, "triangle", 0.07, 0.07);
+          tone(587, 784, 0.16, "sine", 0.08, 0.14);
+          break;
+        case "exit_open":
+          tone(440, 440, 0.11, "triangle", 0.08, 0);
+          tone(554, 554, 0.11, "triangle", 0.08, 0.08);
+          tone(659, 880, 0.24, "sine", 0.09, 0.16);
+          break;
+        case "death":
+          tone(360, 180, 0.15, "sawtooth", 0.07, 0);
+          tone(220, 95, 0.22, "sawtooth", 0.06, 0.12);
+          break;
+        case "game_over":
+          tone(294, 262, 0.18, "triangle", 0.08, 0);
+          tone(262, 220, 0.18, "triangle", 0.08, 0.18);
+          tone(196, 130, 0.34, "sawtooth", 0.06, 0.36);
+          break;
+        case "level_complete":
+          tone(523, 523, 0.1, "triangle", 0.08, 0);
+          tone(659, 659, 0.1, "triangle", 0.08, 0.09);
+          tone(784, 784, 0.1, "triangle", 0.08, 0.18);
+          tone(1047, 1047, 0.28, "sine", 0.09, 0.27);
+          break;
+        case "ui":
+          tone(480, 600, 0.05, "triangle", 0.05);
+          break;
+        default:
+          break;
+      }
+    }
+
+    function isMuted() {
+      return muted;
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+        }
+      } catch (_) {}
+      if (!muted) {
+        ensureContext();
+        play("ui");
+      }
+      return muted;
+    }
+
+    function unlock() {
+      if (!muted) ensureContext();
+    }
+
+    return {
+      play,
+      isMuted,
+      toggleMute,
+      unlock
+    };
+  }
+
+  TG.createAudio = createAudio;
+})(window);

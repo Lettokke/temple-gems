@@ -54,22 +54,100 @@
     [TILE.DOOR_RED]: "red"
   };
 
-  // Stage 4 showcase chamber: snakes, spikes, gold/blue/red keys & doors, checkpoint, boulders, gems.
+  // 5 handcrafted solvable levels of rising difficulty, stored as text arrays.
+  // Legend:
+  //   W wall    # sand    . empty    P player spawn   E exit
+  //   * gem     O boulder ^ spikes   C checkpoint
+  //   S snake (horizontal)  V snake (vertical)
+  //   k/d gold key/door   b/B blue key/door   r/R red key/door
   const LEVELS = [
     {
-      name: "Serpent Locks",
+      name: "Sunlit Atrium",
+      subtitle: "Dig & Collect",
+      gemsNeeded: 4,
+      map: [
+        "WWWWWWWWWWW",
+        "W*..#.#..EW",
+        "W.WW#.#.#WW",
+        "W...O.#.*#W",
+        "W#W.#.P.#.W",
+        "W*#.#.#.#*W",
+        "W.#..C..#.W",
+        "W.*##.##..W",
+        "WWWWWWWWWWW"
+      ]
+    },
+    {
+      name: "Rolling Vault",
+      subtitle: "Boulders & Balance",
+      gemsNeeded: 5,
+      map: [
+        "WWWWWWWWWWWWW",
+        "W*..O...O..EW",
+        "W..###.###.#W",
+        "W.P.O...O...W",
+        "W.##.###.#*.W",
+        "W..*..C..#..W",
+        "W.WW.#O#.O..W",
+        "W*...###.##.W",
+        "W..O.*...*..W",
+        "WWWWWWWWWWWWW"
+      ]
+    },
+    {
+      name: "Serpent Passage",
+      subtitle: "Snakes & Spikes",
       gemsNeeded: 6,
       map: [
+        "WWWWWWWWWWWWWWW",
+        "W*..O..#..#..EW",
+        "W..##..#.*#..#W",
+        "W..S...#..#...W",
+        "W.###WW^WW###.W",
+        "W..P...C...*..W",
+        "W.#WW^###WW#.VW",
+        "W.*...#O#..#..W",
+        "W..#S..#..*#..W",
+        "W*..#..*..#...W",
+        "WWWWWWWWWWWWWWW"
+      ]
+    },
+    {
+      name: "Gilded Locks",
+      subtitle: "Keys & Doors",
+      gemsNeeded: 7,
+      map: [
+        "WWWWWWWWWWWWWWW",
+        "W*..k..W..*..EW",
+        "W.WW#..d..WW.BW",
+        "W..#O..W.*#..#W",
+        "W.P..C.W..#S..W",
+        "W#WW#W#W#WW#d#W",
+        "W..b...#...*..W",
+        "W.W#..^.^..#W.W",
+        "W.*#..O#O..#k.W",
+        "W..#..*.*..#*.W",
+        "WWWWWWWWWWWWWWW"
+      ]
+    },
+    {
+      name: "Sanctum of Echoes",
+      subtitle: "Final Gauntlet",
+      gemsNeeded: 10,
+      map: [
         "WWWWWWWWWWWWWWWWW",
-        "W*..k..W...r..E.W",
-        "W.WW#..d..#W##R#W",
-        "W..#O..W.S.*..W.W",
-        "W#.#...#...W..#.W",
-        "W..#.C.P..bW^.*.W",
-        "W*#WWW###W#W.##.W",
-        "W..B...*...#.V..W",
-        "W.^#..O#O..#....W",
-        "W..#..*.*..#.*..W",
+        "W*..O..k..r..*.EW",
+        "W..###.WW.WW.W#RW",
+        "W.P..C.d...*.W..W",
+        "W#WW#W.W.S.#.B#.W",
+        "W..*.#.#...W.*..W",
+        "W.O#.W.WW^WW#W#.W",
+        "W.#..*..b..#...VW",
+        "W..W#W.#C#.#.^..W",
+        "W.*..#.O#O.k..*.W",
+        "W.W#...*.*..#W..W",
+        "W..S..#.#..#.*..W",
+        "W*...#..*..d...*W",
         "WWWWWWWWWWWWWWWWW"
       ]
     }
@@ -129,6 +207,7 @@
     return {
       index,
       name: def.name,
+      subtitle: def.subtitle || "",
       width,
       height,
       grid,

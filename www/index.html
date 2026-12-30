@@ -3,38 +3,57 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Temple Gems — a pixel-art 2D tile-based puzzle adventure game crafted for touch and desktop." />
+  <meta name="description" content="Temple Gems — a pixel-art 2D tile-based puzzle adventure game crafted for Android, touch, and desktop." />
   <meta name="theme-color" content="#1e1813" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Temple Gems" />
   <title>Temple Gems</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M6 2h4v2h2v2h2v4h-2v2h-2v2H6v-2H4v-2H2V6h2V4h2V2z' fill='%23104842'/%3E%3Cpath d='M6 4h4v2h2v4h-2v2H6v-2H4V6h2V4z' fill='%2329b6a6'/%3E%3Cpath d='M6 4h2v2H6V4zm-2 2h2v2H4V6z' fill='%2388fff0'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
   <main class="app-shell" aria-label="Temple Gems game">
-    <header class="hud" role="status" aria-live="polite">
-      <div class="hud-left">
-        <div class="brand-row">
-          <h1 class="game-title">Temple Gems</h1>
-          <span class="stage-chip" id="stage-label">Stage 2</span>
-        </div>
-        <div class="stats-row">
-          <span class="stat" title="Gems collected">
-            <span class="stat-icon icon-gem" aria-hidden="true"></span>
-            <span class="stat-value" id="gem-counter">0/6</span>
-          </span>
-          <span class="stat" title="Steps taken">
-            <span class="stat-icon icon-step" aria-hidden="true"></span>
-            <span class="stat-value" id="step-counter">0</span>
-          </span>
-        </div>
+    <header class="hud" id="hud" role="status" aria-live="polite">
+      <div class="hud-stats">
+        <span class="stat stat-level" title="Current level">
+          <span class="level-chip" id="hud-level">L1</span>
+        </span>
+        <span class="stat" title="Gems collected">
+          <span class="stat-icon icon-gem" aria-hidden="true"></span>
+          <span class="stat-value" id="gem-counter">0/4</span>
+        </span>
+        <span class="stat stat-lives" id="lives-counter" title="Lives remaining" aria-label="3 lives remaining">
+          <span class="heart" aria-hidden="true"></span>
+          <span class="heart" aria-hidden="true"></span>
+          <span class="heart" aria-hidden="true"></span>
+        </span>
+        <span class="keys-row" id="keys-counter" aria-label="Keys held">
+          <span class="key-pill key-gold hidden" id="key-gold">0</span>
+          <span class="key-pill key-blue hidden" id="key-blue">0</span>
+          <span class="key-pill key-red hidden" id="key-red">0</span>
+        </span>
       </div>
       <div class="hud-actions">
+        <button type="button" class="icon-btn" id="mute-btn" aria-label="Mute audio" aria-pressed="false" title="Toggle sound">
+          <svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" id="mute-icon-on" aria-hidden="true">
+            <path d="M2 6h3l4-3v10l-4-3H2V6zm9-1h1v6h-1V5zm2-2h1v10h-1V3z" fill="currentColor" />
+          </svg>
+          <svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" id="mute-icon-off" class="hidden" aria-hidden="true">
+            <path d="M2 6h3l4-3v10l-4-3H2V6zm9 0h1v1h1v2h-1v1h-1V9h-1V7h1V6zm3 0h1v1h-1V6zm0 3h1v1h-1V9z" fill="currentColor" />
+          </svg>
+        </button>
         <button type="button" class="icon-btn" id="restart-btn" aria-label="Restart level (R)" title="Restart level (R)">
-          <svg viewBox="0 0 16 16" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">
             <path d="M8 2a6 6 0 1 1-5.6 3.9l1.9.7A4 4 0 1 0 8 4H6v2L2.5 3.5 6 1v2h2z" fill="currentColor" />
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="pause-btn" aria-label="Pause game" title="Pause (Esc / P)">
+          <svg viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M4 3h3v10H4V3zm5 0h3v10H9V3z" fill="currentColor" />
           </svg>
         </button>
       </div>
@@ -42,12 +61,72 @@
 
     <section class="viewport-frame" aria-label="Game board">
       <canvas id="game-canvas" width="320" height="320" aria-label="Temple Gems puzzle grid"></canvas>
-      <div class="level-banner" id="level-banner" aria-hidden="true">Emerald Courtyard</div>
+      <div class="level-banner" id="level-banner" aria-hidden="true">Sunlit Atrium</div>
+
+      <!-- Start Screen -->
+      <div class="overlay" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+        <div class="overlay-card title-card">
+          <div class="crest-wrap" aria-hidden="true">
+            <img src="./icons/icon-192.png" alt="" class="crest-icon" width="76" height="76" />
+          </div>
+          <h1 class="brand-title" id="start-title">Temple Gems</h1>
+          <p class="overlay-subtitle">Dig, dodge, roll boulders &amp; escape the ruins</p>
+          <div class="btn-stack">
+            <button type="button" class="temple-btn primary" id="start-play-btn">Play</button>
+            <button type="button" class="temple-btn secondary" id="start-levels-btn">Levels</button>
+            <button type="button" class="temple-btn subtle" id="start-mute-btn">Sound: On</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Select Screen -->
+      <div class="overlay hidden" id="levels-overlay" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+        <div class="overlay-card levels-card">
+          <h2 class="overlay-title" id="levels-title">Select Chamber</h2>
+          <div class="level-grid" id="level-grid"></div>
+          <div class="btn-stack compact">
+            <button type="button" class="temple-btn secondary" id="levels-back-btn">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Screen -->
+      <div class="overlay hidden" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="overlay-card">
+          <h2 class="overlay-title" id="pause-title">Paused</h2>
+          <p class="overlay-text" id="pause-subtitle">Level 1 · Sunlit Atrium</p>
+          <div class="btn-stack">
+            <button type="button" class="temple-btn primary" id="pause-resume-btn">Resume</button>
+            <button type="button" class="temple-btn secondary" id="pause-restart-btn">Restart Level</button>
+            <button type="button" class="temple-btn secondary" id="pause-levels-btn">Levels</button>
+            <button type="button" class="temple-btn subtle" id="pause-menu-btn">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Complete Screen -->
       <div class="overlay hidden" id="complete-overlay" role="dialog" aria-modal="true" aria-labelledby="complete-title">
         <div class="overlay-card">
-          <h2 class="overlay-title" id="complete-title">Chamber Clear!</h2>
-          <p class="overlay-text" id="complete-stats">6 gems · 0 steps</p>
-          <button type="button" class="temple-btn" id="replay-btn">Play Again</button>
+          <h2 class="overlay-title gold" id="complete-title">Chamber Clear!</h2>
+          <p class="overlay-text" id="complete-stats">4 gems · 0 steps</p>
+          <div class="btn-stack">
+            <button type="button" class="temple-btn primary" id="complete-next-btn">Next Level</button>
+            <button type="button" class="temple-btn secondary" id="complete-replay-btn">Replay</button>
+            <button type="button" class="temple-btn subtle" id="complete-levels-btn">Levels</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Screen -->
+      <div class="overlay hidden" id="gameover-overlay" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="overlay-card">
+          <h2 class="overlay-title danger" id="gameover-title">Game Over</h2>
+          <p class="overlay-text" id="gameover-stats">No lives left. Try again?</p>
+          <div class="btn-stack">
+            <button type="button" class="temple-btn primary" id="gameover-retry-btn">Retry Level</button>
+            <button type="button" class="temple-btn secondary" id="gameover-levels-btn">Levels</button>
+            <button type="button" class="temple-btn subtle" id="gameover-menu-btn">Main Menu</button>
+          </div>
         </div>
       </div>
     </section>
@@ -86,6 +165,7 @@
   <script defer src="./js/logic.js"></script>
   <script defer src="./js/render.js"></script>
   <script defer src="./js/input.js"></script>
+  <script defer src="./js/audio.js"></script>
   <script defer src="./js/main.js"></script>
 </body>
 </html>
