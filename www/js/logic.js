@@ -24,8 +24,8 @@
   const RESPAWN_DELAY = 0.85;
   const MAX_LIVES = 3;
   const CAMERA_LERP = 10.5;
-  const AIR_DRAIN_PER_SEC = 4.2;
-  const BUBBLE_RESPAWN_SEC = 8.0;
+  const AIR_DRAIN_PER_SEC = 2.6;
+  const BUBBLE_RESPAWN_SEC = 5.0;
 
   function cloneGrid(grid) {
     return grid.map(function (row) { return row.slice(); });

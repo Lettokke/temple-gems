@@ -116,7 +116,7 @@
     const gems = new Set();
     const keys = { gold: 0, blue: 0, red: 0 };
     let exitReached = false;
-    let airCount = 0;
+    const airSet = new Set();
     let changed = true;
 
     while (changed) {
@@ -153,20 +153,20 @@
             changed = true;
           }
           if (t === TILE.GEM) gems.add(k);
-          if (t === TILE.AIR_BUBBLE) airCount++;
+          if (t === TILE.AIR_BUBBLE) airSet.add(k);
           if (t === TILE.EXIT || (exit && nx === exit.x && ny === exit.y)) exitReached = true;
           queue.push({ x: nx, y: ny });
         }
       }
     }
 
-    const okAir = !airCheck || airCount >= 2;
+    const okAir = !airCheck || airSet.size >= 2;
     return {
       ok: exitReached && gems.size >= gemsNeeded && okAir,
       reachable: visited,
       exitReached,
       gemCount: gems.size,
-      airCount
+      airCount: airSet.size
     };
   }
 
@@ -425,6 +425,86 @@
     };
   }
 
+  function buildLevel5Underwater(world) {
+    // Balanced Underwater Ruins chamber with generous air bubbles in every quadrant,
+    // a strict gold key/door protecting the exit, checkpoint before the gate, and a clear
+    // Stone-Kill Gate: enter via d(6,3), grab A(8,1) if low on air, dig #(9,2) under O(9,1)
+    // to crush gate snake S(9,3); boulder settles in pit (9,4) leaving row 3 open to E(11,3).
+    const w = 13;
+    const h = 9;
+    const grid = makeGrid(w, h, TILE.EMPTY);
+    const ice = makeGrid(w, h, false);
+
+    const layout = [
+      "WWWWWWWWWWWWW",
+      "W*....W.AO.WW",
+      "W..A#.W..#.WW",
+      "W..#..d..S.EW",
+      "W.W.W.WWW.WWW",
+      "W*...CWW.W.*W",
+      "W.##A#..#..*W",
+      "Wk.P...*..*AW",
+      "WWWWWWWWWWWWW"
+    ];
+
+    let spawn = { x: 3, y: 7 };
+    let exit = { x: 11, y: 3 };
+    const enemies = [
+      { type: "bat", x: 4, y: 1, prevX: 4, prevY: 1, dx: -1, dy: 0, alive: true, animT: 1, facing: "left" }
+    ];
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ch = layout[y][x];
+        if (ch === "P") { spawn = { x, y }; grid[y][x] = TILE.EMPTY; }
+        else if (ch === "S") {
+          enemies.push({
+            type: "snake",
+            x,
+            y,
+            prevX: x,
+            prevY: y,
+            dx: -1,
+            dy: 0,
+            alive: true,
+            animT: 1,
+            facing: "left",
+            isGateGuard: true
+          });
+          grid[y][x] = TILE.EMPTY;
+        } else {
+          grid[y][x] = CHAR_TO_TILE[ch] != null ? CHAR_TO_TILE[ch] : TILE.EMPTY;
+        }
+      }
+    }
+
+    const gemTotal = countTile(grid, TILE.GEM);
+    return {
+      levelNum: 5,
+      index: 4,
+      name: world.name + " · 5",
+      subtitle: world.hazardLabel + " · Stone Gate",
+      tutorialHint: "Grab bubbles · Drop stone on snake!",
+      tutorialTarget: { x: 9, y: 1 },
+      hasStoneGate: true,
+      world,
+      isBoss: false,
+      boss: null,
+      width: w,
+      height: h,
+      grid,
+      ice,
+      snakes: enemies,
+      spawn,
+      exit,
+      sandTotal: countTile(grid, TILE.SAND),
+      gemTotal,
+      gemsNeeded: 4,
+      timeLimit: 135,
+      seed: 5
+    };
+  }
+
   // Embeds a guaranteed Stone-Kill Gate protecting the Exit Portal on selected later levels:
   // Player enters from left (gx-1, 2), digs sand (gx, 2) under stone O(gx, 1),
   // crushing patrolling snake S(gx, 3). Stone drops into recessed pit (gx, 4), clearing row 3 to E!
@@ -497,6 +577,9 @@
 
     if (n === 3) {
       return buildLevel3Tutorial(world);
+    }
+    if (n === 5) {
+      return buildLevel5Underwater(world);
     }
     if (n % 10 === 0) {
       return buildBossLevel(n, world, rng);
@@ -697,19 +780,33 @@
     const needsAir = world.hazards.indexOf("air") !== -1;
     if (needsAir) {
       let airPlaced = 0;
-      const targetAir = Math.min(6, Math.max(3, Math.floor((w * h) / 42)));
+      let upperPlaced = false;
+      const targetAir = Math.min(7, Math.max(4, Math.floor((w * h) / 36)));
       for (let i = 0; i < freeCells.length && airPlaced < targetAir; i++) {
         const ac = freeCells[i];
         const ak = ac.x + "," + ac.y;
         if (reserved.has(ak) || !afterDoors.has(ak)) continue;
-        // Spread bubbles apart across height
+        // First bubble near spawn, second bubble in upper half so players never run dry near the exit
         if (airPlaced === 0 && Math.abs(ac.y - spawn.y) > 3) continue;
+        if (airPlaced === 1 && ac.y > Math.floor(h / 2)) continue;
         grid[ac.y][ac.x] = TILE.AIR_BUBBLE;
         reserved.add(ak);
         airPlaced++;
+        if (ac.y <= Math.floor(h / 2)) upperPlaced = true;
       }
-      // Guarantee at least 2 air bubbles reachable
-      for (let i = 0; i < freeCells.length && airPlaced < 2; i++) {
+      // Guarantee upper-half coverage and at least 3 distinct air bubbles if room allows
+      if (!upperPlaced) {
+        for (let i = 0; i < freeCells.length; i++) {
+          const ac = freeCells[i];
+          const ak = ac.x + "," + ac.y;
+          if (reserved.has(ak) || !afterDoors.has(ak) || ac.y > Math.floor(h / 2)) continue;
+          grid[ac.y][ac.x] = TILE.AIR_BUBBLE;
+          reserved.add(ak);
+          airPlaced++;
+          break;
+        }
+      }
+      for (let i = 0; i < freeCells.length && airPlaced < 3; i++) {
         const ac = freeCells[i];
         const ak = ac.x + "," + ac.y;
         if (reserved.has(ak)) continue;
