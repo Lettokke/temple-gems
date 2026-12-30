@@ -3,8 +3,6 @@
 
   const TG = (global.TempleGems = global.TempleGems || {});
 
-  // Tile codes (Stage 1 activates EMPTY, SAND, and WALL; remaining codes are
-  // reserved for subsequent stages so level format stays consistent).
   const TILE = {
     EMPTY: 0,
     SAND: 1,
@@ -44,28 +42,26 @@
     "P": TILE.EMPTY
   };
 
-  // Stage 1 test chamber: large enough (17x15) to showcase smooth camera follow
-  // while carving winding sandstone passages between carved masonry pillars.
+  // Stage 2 chamber: collect gems (*) to unlock the carved Exit portal (E).
   const LEVELS = [
     {
-      name: "Sunlit Courtyard",
-      stageTag: "Stage 1",
-      gemsNeeded: 0,
+      name: "Emerald Courtyard",
+      gemsNeeded: 6,
       map: [
         "WWWWWWWWWWWWWWWWW",
-        "W####...W...####W",
+        "W*###...E...###*W",
         "W#WW#.#...#.#WW#W",
         "W#..#.##W##.#..#W",
-        "W##.#...#...#.##W",
+        "W##.#*..#..*#.##W",
         "W...W##.#.##W...W",
         "W#W.#...#...#.W#W",
         "W#..#.#.P.#.#..#W",
-        "W#W.#...#...#.W#W",
+        "W#W.#..*#*..#.W#W",
         "W...W##.#.##W...W",
         "W##.#...#...#.##W",
         "W#..#.WW#WW.#..#W",
         "W#WW#...#...#WW#W",
-        "W#####..W..#####W",
+        "W#*###..W..###*#W",
         "WWWWWWWWWWWWWWWWW"
       ]
     }
@@ -81,7 +77,9 @@
     const width = def.map[0].length;
     const grid = [];
     let spawn = { x: 1, y: 1 };
+    let exit = null;
     let sandTotal = 0;
+    let gemTotal = 0;
 
     for (let y = 0; y < height; y++) {
       const rowStr = def.map[y];
@@ -99,24 +97,27 @@
         const tile = Object.prototype.hasOwnProperty.call(CHAR_TO_TILE, ch)
           ? CHAR_TO_TILE[ch]
           : TILE.EMPTY;
-        if (tile === TILE.SAND) {
-          sandTotal++;
-        }
+        if (tile === TILE.SAND) sandTotal++;
+        if (tile === TILE.GEM) gemTotal++;
+        if (tile === TILE.EXIT) exit = { x, y };
         row.push(tile);
       }
       grid.push(row);
     }
 
+    const gemsNeeded = Math.min(gemTotal, def.gemsNeeded != null ? def.gemsNeeded : gemTotal);
+
     return {
       index,
       name: def.name,
-      stageTag: def.stageTag || "Stage 1",
-      gemsNeeded: def.gemsNeeded || 0,
       width,
       height,
       grid,
       spawn,
-      sandTotal
+      exit,
+      sandTotal,
+      gemTotal,
+      gemsNeeded
     };
   }
 

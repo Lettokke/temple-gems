@@ -18,12 +18,12 @@
       <div class="hud-left">
         <div class="brand-row">
           <h1 class="game-title">Temple Gems</h1>
-          <span class="stage-chip" id="stage-label">Stage 1</span>
+          <span class="stage-chip" id="stage-label">Stage 2</span>
         </div>
         <div class="stats-row">
-          <span class="stat" title="Sand tiles cleared">
-            <span class="stat-icon icon-sand" aria-hidden="true"></span>
-            <span class="stat-value" id="sand-counter">0/0</span>
+          <span class="stat" title="Gems collected">
+            <span class="stat-icon icon-gem" aria-hidden="true"></span>
+            <span class="stat-value" id="gem-counter">0/6</span>
           </span>
           <span class="stat" title="Steps taken">
             <span class="stat-icon icon-step" aria-hidden="true"></span>
@@ -42,7 +42,14 @@
 
     <section class="viewport-frame" aria-label="Game board">
       <canvas id="game-canvas" width="320" height="320" aria-label="Temple Gems puzzle grid"></canvas>
-      <div class="level-banner" id="level-banner" aria-hidden="true">Sunlit Courtyard</div>
+      <div class="level-banner" id="level-banner" aria-hidden="true">Emerald Courtyard</div>
+      <div class="overlay hidden" id="complete-overlay" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+        <div class="overlay-card">
+          <h2 class="overlay-title" id="complete-title">Chamber Clear!</h2>
+          <p class="overlay-text" id="complete-stats">6 gems · 0 steps</p>
+          <button type="button" class="temple-btn" id="replay-btn">Play Again</button>
+        </div>
+      </div>
     </section>
 
     <nav class="controls-dock" aria-label="Directional controls">

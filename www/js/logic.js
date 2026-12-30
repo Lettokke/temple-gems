@@ -11,24 +11,29 @@
     right: { dx: 1, dy: 0 }
   };
 
-  const STEP_DURATION = 0.145; // seconds per tile step
-  const BUMP_DURATION = 0.095; // seconds for wall-bump feedback
-  const CAMERA_LERP = 10.5;    // exponential smoothing rate
+  const STEP_DURATION = 0.145;
+  const BUMP_DURATION = 0.095;
+  const CAMERA_LERP = 10.5;
 
   function createState(levelIndex) {
     const parsed = TG.parseLevel(levelIndex || 0);
-    const state = {
+    return {
       levelIndex: parsed.index,
       levelName: parsed.name,
-      stageTag: parsed.stageTag,
       width: parsed.width,
       height: parsed.height,
       grid: parsed.grid,
+      exit: parsed.exit,
+      exitOpen: parsed.gemsNeeded === 0,
       sandTotal: parsed.sandTotal,
       sandRemaining: parsed.sandTotal,
       sandDug: 0,
+      gemTotal: parsed.gemTotal,
+      gemsNeeded: parsed.gemsNeeded,
+      gemsCollected: 0,
       steps: 0,
       time: 0,
+      status: "playing", // playing | level_complete
       player: {
         x: parsed.spawn.x,
         y: parsed.spawn.y,
@@ -52,8 +57,6 @@
       },
       events: []
     };
-
-    return state;
   }
 
   function inBounds(state, x, y) {
@@ -67,10 +70,6 @@
     return state.grid[y][x];
   }
 
-  function isSolid(tile) {
-    return tile === TILE.WALL;
-  }
-
   function emit(state, evt) {
     state.events.push(evt);
   }
@@ -82,7 +81,22 @@
     return list;
   }
 
+  function collectGem(state, tx, ty) {
+    state.grid[ty][tx] = TILE.EMPTY;
+    state.gemsCollected++;
+    emit(state, { type: "gem", x: tx, y: ty });
+    if (!state.exitOpen && state.gemsCollected >= state.gemsNeeded) {
+      state.exitOpen = true;
+      emit(state, {
+        type: "exit_open",
+        x: state.exit ? state.exit.x : tx,
+        y: state.exit ? state.exit.y : ty
+      });
+    }
+  }
+
   function tryMove(state, dirName) {
+    if (state.status !== "playing") return false;
     const dir = DIRS[dirName];
     if (!dir) return false;
 
@@ -94,10 +108,17 @@
     const ty = p.y + dir.dy;
     const targetTile = getTile(state, tx, ty);
 
-    if (isSolid(targetTile)) {
+    if (targetTile === TILE.WALL) {
       p.bumpTimer = BUMP_DURATION;
       p.bumpDir = dirName;
       emit(state, { type: "bump", x: tx, y: ty, dir: dirName });
+      return false;
+    }
+
+    if (targetTile === TILE.EXIT && !state.exitOpen) {
+      p.bumpTimer = BUMP_DURATION;
+      p.bumpDir = dirName;
+      emit(state, { type: "exit_locked", x: tx, y: ty, dir: dirName });
       return false;
     }
 
@@ -117,11 +138,34 @@
       state.sandDug++;
       state.sandRemaining = Math.max(0, state.sandRemaining - 1);
       emit(state, { type: "dig", x: tx, y: ty, dir: dirName });
+    } else if (targetTile === TILE.GEM) {
+      collectGem(state, tx, ty);
     } else {
       emit(state, { type: "step", x: tx, y: ty, dir: dirName });
     }
 
     return true;
+  }
+
+  function finishStep(state, desiredDir) {
+    const p = state.player;
+    p.moveTimer = p.moveDuration;
+    p.moving = false;
+    p.digging = false;
+    p.prevX = p.x;
+    p.prevY = p.y;
+    p.renderX = p.x;
+    p.renderY = p.y;
+
+    if (state.exitOpen && getTile(state, p.x, p.y) === TILE.EXIT) {
+      state.status = "level_complete";
+      emit(state, { type: "level_complete", x: p.x, y: p.y });
+      return;
+    }
+
+    if (desiredDir) {
+      tryMove(state, desiredDir);
+    }
   }
 
   function updateCamera(state, dt, viewTilesW, viewTilesH, snap) {
@@ -166,32 +210,22 @@
       }
     }
 
-    if (p.moving) {
-      p.moveTimer += dt;
-      if (p.moveTimer >= p.moveDuration) {
-        p.moveTimer = p.moveDuration;
-        p.moving = false;
-        p.digging = false;
-        p.prevX = p.x;
-        p.prevY = p.y;
-        p.renderX = p.x;
-        p.renderY = p.y;
-        // Chain immediately into next tile when holding a direction so movement stays seamless
-        if (desiredDir) {
-          tryMove(state, desiredDir);
+    if (state.status === "playing") {
+      if (p.moving) {
+        p.moveTimer += dt;
+        if (p.moveTimer >= p.moveDuration) {
+          finishStep(state, desiredDir);
+        } else {
+          const t = p.moveTimer / p.moveDuration;
+          const eased = 1 - (1 - t) * (1 - t) * 0.45 - (1 - t) * 0.55;
+          p.renderX = p.prevX + (p.x - p.prevX) * eased;
+          p.renderY = p.prevY + (p.y - p.prevY) * eased;
         }
-      } else {
-        const t = p.moveTimer / p.moveDuration;
-        // Slight ease-out curve for crisp keypad-game feel
-        const eased = 1 - (1 - t) * (1 - t) * 0.45 - (1 - t) * 0.55;
-        p.renderX = p.prevX + (p.x - p.prevX) * eased;
-        p.renderY = p.prevY + (p.y - p.prevY) * eased;
+      } else if (desiredDir) {
+        tryMove(state, desiredDir);
       }
-    } else if (desiredDir) {
-      tryMove(state, desiredDir);
     }
 
-    // Apply tiny nudge during wall bump
     if (!p.moving && p.bumpTimer > 0 && p.bumpDir) {
       const b = DIRS[p.bumpDir];
       const frac = Math.sin((p.bumpTimer / BUMP_DURATION) * Math.PI);
