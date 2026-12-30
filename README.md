@@ -1,52 +1,58 @@
 # Temple Gems
 
-An original pixel-art 2D tile-based puzzle adventure game crafted for Android (Capacitor APK), mobile web (PWA), and desktop keyboards. Built with plain HTML, CSS, JavaScript, and `<canvas>` — no external libraries or images.
+An infinite pixel-art 2D tile-based puzzle adventure across 8 themed worlds with procedural solvable levels, world hazards, boss battles every 10 levels, synthesized per-world music, offline-first Firebase leaderboard, GitHub Pages PWA, and a Capacitor Android APK.
 
 ## Play & Download
 
-- **Web / PWA (GitHub Pages):** https://lettokke.github.io/temple-gems/
-- **Android APK:** Open the [Actions](https://github.com/Lettokke/temple-gems/actions) tab on GitHub → click the latest **Build Android Debug APK** workflow run → scroll to **Artifacts** → download **temple-gems-debug-apk** (unzip to get `app-debug.apk`).
+- **Live Web / PWA:** https://lettokke.github.io/temple-gems/
+- **Android APK:** Open **Actions** on GitHub → latest **Build Android Debug APK** run on `main` → **Artifacts** → download **`temple-gems-debug-apk`** and unzip `app-debug.apk`.
 
-## Features
+## Upgrade Highlights
 
-- **Classic grid puzzle mechanics:** dig sand, collect shimmering gems, unlock the exit portal, push boulders sideways, hold up resting boulders, drop boulders/gems to crush patrolling snakes, avoid spikes, match Gold/Blue/Red keys to doors (each key opens one door), and light checkpoint braziers.
-- **5 handcrafted solvable levels** of rising difficulty stored as text arrays (`Sunlit Atrium`, `Rolling Vault`, `Serpent Passage`, `Gilded Locks`, `Sanctum of Echoes`).
-- **Full UI & progress:** Start screen, Level select, Pause, Level complete, Game over, 3 lives, restart level button, top HUD bar (level, gems, lives, keys), and `localStorage` persistence for unlocked levels, best steps, and mute setting.
-- **Original pixel-art graphics & audio:** 16×16 procedural sprites rendered in code, dust/sparkle particles, screen shake, generated Web Audio SFX with mute button, and custom generated PNG app icons and portrait splash screen.
-- **Touch-first & Android ready:** Portrait-locked immersive full-screen Capacitor app (`com.example.templegems`), large hold/slide D-pad, swipe support, keyboard Arrows/`WASD`, and Android hardware Back button handling (pauses game / navigates back from menus).
-- **Offline ready:** Bundled locally inside the Android APK (no service worker registered in native app) and installable offline PWA on the web.
+### 8 Cycling Worlds & Portal Doors
+Each level ends at a glowing portal door that plays a vortex warp transition into the next world:
+1. **Jungle Temple** — sunlit canopy parallax, leaf spores, classic ruins
+2. **Desert Tomb** — pyramids parallax, sandstorm gusts (**Wind**)
+3. **Ice Cavern** — stalactite aurora parallax, snow (**Slippery Ice**)
+4. **Volcano Core** — caldera parallax, rising embers (**Rising Lava**)
+5. **Underwater Ruins** — swaying kelp parallax, bubbles (**Limited Air** + refill bubbles)
+6. **Sky Islands** — floating spires & clouds (**Low Gravity**)
+7. **Haunted Castle** — moonlit spires & wisps (**Deep Darkness** + flickering lantern)
+8. **Space Station** — starfield & ringed planet (**Low-G + Air**)
 
-## Project Layout
+After World 8, levels cycle infinitely with deterministic shifted colour themes (`Jungle Temple II`, etc.) and combined hazards.
 
-- `www/` — Single source of truth for both GitHub Pages and Capacitor:
-  - `index.html` — Portrait app shell and UI screens
-  - `css/style.css` — Carved-temple styling and touch guards
-  - `js/levels.js` — Tile codes and 5 text-array levels
-  - `js/logic.js` — Pure simulation logic (movement, boulder physics, snakes, keys/doors, checkpoints)
-  - `js/render.js` — Procedural 16×16 pixel-art renderer and effects
-  - `js/input.js` — D-pad (tap/hold/slide), swipe, and keyboard controller
-  - `js/audio.js` — Web Audio synthesizer with mute persistence
-  - `js/main.js` — Loop, UI wiring, `localStorage`, Capacitor back-button/fullscreen hooks, web-only SW registration
-  - `manifest.webmanifest`, `sw.js`, `icons/` — Web PWA assets
-- `android/` — Capacitor Android native project (`com.example.templegems`, portrait lock, immersive full-screen, custom icons & splash screens)
-- `scripts/generate_assets.py` — Stdlib Python pixel-art icon and splash generator
-- `.github/workflows/android-apk.yml` — Builds `app-debug.apk` on every push to `main` (Node 22 + Java 21)
-- `.github/workflows/pages.yml` — Publishes `www/` to GitHub Pages on every push to `main`
+### Infinite Seeded Levels & Bosses
+- Deterministic Mulberry32 generator seeded from level number (`level N` is identical for every player worldwide).
+- Gradually scales map size (up to 19×15), boulders (up to 14), keys/doors (up to 3 colors), enemies (up to 10: **Snakes**, **Bats**, **Chasing Spiders**, **Fire Spirits**), and tightens time limits fairly (55s minimum floor).
+- **Boss Challenge every 10 levels** (`L10`, `L20`, `L30`...) featuring a patrolling Guardian Boss with an HP bar — drop boulders on it to defeat it for huge bonus points or gather arena gems to open the portal.
+- Verified with `node scripts/verify_levels.js`: **500 / 500 levels mathematically verified solvable** (strict BFS with keys preceding doors, borders intact, safe enemy spacing, oxygen refills reachable).
 
-## Local Development
+### Leaderboard & Scoring
+- First-launch explorer nickname prompt (1–18 chars, `A-Z 0-9 _ - space`).
+- Score = **Gems** (+100 each) + **Time Bonus** (`5 * seconds left`) + **Level Bonus** (`150 * levelNum`) + crush/checkpoint/boss bonuses.
+- Bundled offline-ready Firebase JS SDK (`www/vendor/firebase-bundle.js`) using **Anonymous Authentication** and **Cloud Firestore** (Spark free plan).
+- Displays Top Scorer on the Start Screen and a Top 20 list (`Name`, `Score`, `Highest Level`).
+- Offline-first: saves best scores locally and queues pending updates to auto-sync once online.
+
+## Step-by-Step Firebase Setup (Free Spark Plan)
+
+The app works immediately in local/offline leaderboard mode. To turn on the global live leaderboard:
+
+1. Go to https://console.firebase.google.com/ and click **Add project** (keep Google Analytics optional/off; stay on the free **Spark** plan).
+2. In the left menu open **Build → Authentication → Get started → Sign-in method**, click **Anonymous**, toggle **Enable**, and click **Save**.
+3. Open **Build → Firestore Database → Create database**, choose **Production mode**, pick a nearby region, and click **Enable**.
+4. Open **Firestore Database → Rules**, replace the contents with [`firestore.rules`](./firestore.rules) from this repository, and click **Publish**.
+5. Open **Project settings** (gear icon) → **Your apps** → click the **Web (`</>`)** icon, register an app named `Temple Gems`, and copy the `firebaseConfig` object.
+6. Edit [`www/js/firebase-config.js`](./www/js/firebase-config.js): set `enabled: true` and paste your public web config fields (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`).
+7. Commit and push to `main` — GitHub Actions automatically redeploys GitHub Pages and builds a fresh Android APK with your global leaderboard enabled!
+
+> Note: Never paste private Admin SDK service-account keys into client code. Standard Firebase Web config values are public client identifiers; security is enforced by `firestore.rules` + Anonymous Authentication.
+
+## Verification Scripts
 
 ```bash
-npm install
-npx cap sync android
+node scripts/verify_levels.js   # Verify solvability & determinism for levels 1..500
+npm run build:firebase          # Rebuild bundled offline Firebase SDK (www/vendor/firebase-bundle.js)
+npx cap sync android            # Copy www/ into Capacitor Android project
 ```
-
-To regenerate pixel-art icons and splash screens:
-
-```bash
-python3 scripts/generate_assets.py
-```
-
-## Controls
-
-- **Touch / Android:** Tap, hold, or slide across the D-pad; swipe on the board; hardware Back pauses or navigates back
-- **Desktop:** Arrow keys or `WASD` to move/dig/push, `R` to restart level, `P` / `Esc` to pause

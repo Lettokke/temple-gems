@@ -23,671 +23,388 @@
     ctx.fillRect(x, y, w, h);
   }
 
-  function buildEmptyTile(variant) {
+  function buildEmptyTile(v, pal) {
     const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
     const ctx = c.getContext("2d");
-
-    // Warm dark carved limestone flagstone floor
-    px(ctx, 0, 0, 16, 16, "#2c231c");
-    px(ctx, 0, 0, 16, 1, "#221a14");
-    px(ctx, 0, 0, 1, 16, "#221a14");
-    px(ctx, 0, 8, 16, 1, "#211913");
-
-    if (variant === 0) {
-      px(ctx, 8, 0, 1, 8, "#211913");
-      px(ctx, 4, 8, 1, 8, "#211913");
-      px(ctx, 2, 2, 3, 1, "#372c23");
-      px(ctx, 10, 10, 4, 1, "#362b22");
-      px(ctx, 11, 4, 1, 1, "#3a2e25");
-      px(ctx, 6, 13, 2, 1, "#241c16");
-    } else if (variant === 1) {
-      px(ctx, 5, 0, 1, 8, "#211913");
-      px(ctx, 11, 8, 1, 8, "#211913");
-      px(ctx, 1, 3, 2, 1, "#352a21");
-      px(ctx, 7, 2, 4, 1, "#382d24");
-      px(ctx, 2, 11, 3, 1, "#352a21");
-      // tiny fracture
-      px(ctx, 8, 11, 1, 1, "#1e1712");
-      px(ctx, 9, 12, 1, 1, "#1e1712");
-      px(ctx, 13, 5, 1, 1, "#221a14");
+    px(ctx, 0, 0, 16, 16, pal.floorBase);
+    px(ctx, 0, 0, 16, 1, pal.floorMortar);
+    px(ctx, 0, 0, 1, 16, pal.floorMortar);
+    px(ctx, 0, 8, 16, 1, pal.floorMortar);
+    if (v === 0) {
+      px(ctx, 8, 0, 1, 8, pal.floorMortar);
+      px(ctx, 4, 8, 1, 8, pal.floorMortar);
+      px(ctx, 2, 2, 3, 1, pal.floorHi);
+      px(ctx, 10, 10, 4, 1, pal.floorHi);
+    } else if (v === 1) {
+      px(ctx, 5, 0, 1, 8, pal.floorMortar);
+      px(ctx, 11, 8, 1, 8, pal.floorMortar);
+      px(ctx, 1, 3, 2, 1, pal.floorHi);
+      px(ctx, 7, 2, 4, 1, pal.floorHi);
+      px(ctx, 8, 11, 1, 1, pal.floorMortar);
+      px(ctx, 9, 12, 1, 1, pal.floorMortar);
     } else {
-      px(ctx, 9, 0, 1, 8, "#211913");
-      px(ctx, 6, 8, 1, 8, "#211913");
-      px(ctx, 2, 1, 5, 1, "#362b22");
-      px(ctx, 11, 2, 2, 1, "#352a21");
-      px(ctx, 1, 10, 3, 1, "#382d24");
-      px(ctx, 12, 13, 2, 1, "#342920");
-      px(ctx, 3, 5, 1, 1, "#201913");
-      px(ctx, 10, 6, 1, 1, "#3d3127");
+      px(ctx, 9, 0, 1, 8, pal.floorMortar);
+      px(ctx, 6, 8, 1, 8, pal.floorMortar);
+      px(ctx, 2, 1, 5, 1, pal.floorHi);
+      px(ctx, 1, 10, 3, 1, pal.floorHi);
+      px(ctx, 12, 13, 2, 1, pal.floorHi);
     }
-
     return c;
   }
 
-  function buildSandTile(variant) {
+  function buildSandTile(v, pal) {
     const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
     const ctx = c.getContext("2d");
+    px(ctx, 0, 0, 16, 16, pal.sandBase);
+    px(ctx, 0, 0, 16, 2, pal.sandHi);
+    px(ctx, 0, 5, 16, 2, pal.sandMid);
+    px(ctx, 0, 9, 16, 2, pal.sandHi);
+    px(ctx, 0, 13, 16, 3, pal.sandDark);
 
-    // Rich sunlit terracotta-ochre packed sand
-    px(ctx, 0, 0, 16, 16, "#b98038");
+    const offsets = v === 0 ? [[2, 1], [10, 1], [4, 4], [8, 6], [3, 10], [11, 11], [6, 14]]
+      : v === 1 ? [[5, 0], [1, 3], [11, 2], [3, 7], [7, 9], [12, 11], [8, 14]]
+        : [[1, 1], [8, 0], [13, 2], [10, 5], [0, 8], [4, 11], [1, 14]];
 
-    // Subtle stratified sand bands
-    px(ctx, 0, 0, 16, 2, "#cfa054");
-    px(ctx, 0, 2, 16, 1, "#c49046");
-    px(ctx, 0, 5, 16, 2, "#ad752f");
-    px(ctx, 0, 9, 16, 2, "#c69044");
-    px(ctx, 0, 13, 16, 3, "#9c6728");
-
-    // Grain specks & pebbles
-    const palettes = [
-      [
-        [2, 1, 2, 1, "#e2ba70"], [10, 1, 3, 1, "#e2ba70"],
-        [4, 4, 2, 1, "#8f5c21"], [12, 3, 1, 1, "#dfb263"],
-        [1, 7, 2, 1, "#d19b4c"], [8, 6, 2, 2, "#9a6526"],
-        [13, 8, 2, 1, "#8a581f"], [3, 10, 3, 1, "#dbb060"],
-        [10, 11, 2, 1, "#8f5c21"], [6, 14, 3, 1, "#7d4f1a"],
-        [1, 12, 1, 1, "#e0b66b"], [14, 14, 1, 1, "#b57c35"]
-      ],
-      [
-        [5, 0, 4, 1, "#e5be76"], [1, 3, 3, 1, "#986325"],
-        [11, 2, 2, 1, "#e0b66b"], [7, 4, 2, 1, "#d4a050"],
-        [3, 7, 2, 2, "#946024"], [12, 6, 2, 1, "#dcb061"],
-        [0, 10, 2, 1, "#8e5b20"], [7, 9, 4, 1, "#e1b76c"],
-        [12, 11, 2, 2, "#87561e"], [2, 13, 2, 1, "#b47b34"],
-        [8, 14, 2, 1, "#7b4d1a"], [14, 4, 1, 1, "#8f5c21"]
-      ],
-      [
-        [1, 1, 3, 1, "#e3bc73"], [8, 0, 3, 1, "#e3bc73"],
-        [13, 2, 2, 1, "#966124"], [3, 4, 2, 1, "#d8a556"],
-        [10, 5, 2, 2, "#8b591f"], [0, 8, 3, 1, "#d29d4f"],
-        [6, 7, 2, 1, "#8c5920"], [13, 9, 2, 1, "#dcae5e"],
-        [4, 11, 2, 1, "#e3bc73"], [9, 10, 2, 1, "#986325"],
-        [1, 14, 3, 1, "#7c4e1a"], [11, 14, 2, 1, "#7c4e1a"]
-      ]
-    ];
-
-    for (const [x, y, w, h, color] of palettes[variant]) {
-      px(ctx, x, y, w, h, color);
+    for (let i = 0; i < offsets.length; i++) {
+      const [ox, oy] = offsets[i];
+      px(ctx, ox, oy, 2, 1, i % 2 === 0 ? pal.sandSpec : pal.sandDark);
     }
-
-    // Soft bevel rim so individual tiles read crisply on a puzzle grid
-    px(ctx, 0, 0, 16, 1, "rgba(255, 232, 178, 0.25)");
-    px(ctx, 0, 15, 16, 1, "rgba(62, 36, 10, 0.42)");
-    px(ctx, 0, 0, 1, 16, "rgba(255, 232, 178, 0.14)");
-    px(ctx, 15, 0, 1, 16, "rgba(62, 36, 10, 0.30)");
-
+    px(ctx, 0, 0, 16, 1, "rgba(255,255,255,0.2)");
+    px(ctx, 0, 15, 16, 1, "rgba(0,0,0,0.34)");
     return c;
   }
 
-  function buildWallTile(variant, mossy) {
+  function buildWallTile(v, mossy, pal) {
     const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
     const ctx = c.getContext("2d");
+    px(ctx, 0, 0, 16, 16, pal.wallMortar);
+    px(ctx, 0, 1, 7, 6, pal.wallBase);
+    px(ctx, 0, 1, 7, 1, pal.wallHi);
+    px(ctx, 0, 6, 7, 1, pal.wallDark);
+    px(ctx, 8, 1, 8, 6, pal.wallBase);
+    px(ctx, 8, 1, 8, 1, pal.wallHi);
+    px(ctx, 8, 6, 8, 1, pal.wallDark);
+    px(ctx, 0, 8, 4, 7, pal.wallBase);
+    px(ctx, 0, 8, 4, 1, pal.wallHi);
+    px(ctx, 0, 14, 4, 1, pal.wallDark);
+    px(ctx, 5, 8, 10, 7, pal.wallBase);
+    px(ctx, 5, 8, 10, 1, pal.wallHi);
+    px(ctx, 5, 14, 10, 1, pal.wallDark);
 
-    // Deep mortar base
-    px(ctx, 0, 0, 16, 16, "#2c2621");
-
-    // Carved ashlar masonry blocks
-    // Top row
-    px(ctx, 0, 1, 7, 6, "#6b6256");
-    px(ctx, 0, 1, 7, 1, "#8f8474");
-    px(ctx, 0, 6, 7, 1, "#4c453c");
-
-    px(ctx, 8, 1, 8, 6, "#635b50");
-    px(ctx, 8, 1, 8, 1, "#867b6c");
-    px(ctx, 8, 6, 8, 1, "#474038");
-
-    // Bottom row staggered
-    px(ctx, 0, 8, 4, 7, "#60584d");
-    px(ctx, 0, 8, 4, 1, "#827768");
-    px(ctx, 0, 14, 4, 1, "#433d35");
-
-    px(ctx, 5, 8, 10, 7, "#6f6659");
-    px(ctx, 5, 8, 10, 1, "#928675");
-    px(ctx, 5, 14, 10, 1, "#4b443b");
-
-    // Inner relief / glyph detail
-    if (variant === 0) {
-      px(ctx, 7, 10, 6, 3, "#5d554a");
-      px(ctx, 8, 11, 4, 1, "#7b7163");
-      px(ctx, 2, 3, 2, 1, "#7e7364");
-      px(ctx, 11, 3, 2, 1, "#524a41");
+    if (v === 0) {
+      px(ctx, 7, 10, 6, 3, pal.wallDark);
+      px(ctx, 8, 11, 4, 1, pal.wallHi);
     } else {
-      // Subtle stepped diamond carving
-      px(ctx, 9, 10, 2, 1, "#4c453c");
-      px(ctx, 8, 11, 4, 1, "#4c453c");
-      px(ctx, 9, 12, 2, 1, "#4c453c");
-      px(ctx, 9, 11, 2, 1, "#847969");
-      px(ctx, 1, 3, 1, 2, "#544c42");
-      px(ctx, 12, 2, 2, 2, "#796f61");
+      px(ctx, 9, 10, 2, 3, pal.wallDark);
+      px(ctx, 8, 11, 4, 1, pal.wallDark);
+      px(ctx, 9, 11, 2, 1, pal.wallHi);
     }
+    px(ctx, 0, 0, 16, 1, pal.wallHi);
+    px(ctx, 0, 15, 16, 1, pal.wallMortar);
 
-    // Top rim highlight and dark base lip
-    px(ctx, 0, 0, 16, 1, "#a29684");
-    px(ctx, 0, 15, 16, 1, "#1e1915");
-
-    // Sparse moss tufts on exposed upper temple stones
     if (mossy) {
-      px(ctx, 1, 0, 4, 2, "#4f7a43");
-      px(ctx, 2, 0, 2, 1, "#72a459");
-      px(ctx, 4, 2, 1, 1, "#3e6235");
-      px(ctx, 10, 0, 4, 1, "#4f7a43");
-      px(ctx, 11, 0, 2, 1, "#78ab5e");
-      px(ctx, 12, 1, 2, 1, "#3e6235");
+      px(ctx, 1, 0, 4, 2, pal.moss);
+      px(ctx, 2, 0, 2, 1, pal.mossHi);
+      px(ctx, 10, 0, 4, 1, pal.moss);
+      px(ctx, 11, 0, 2, 1, pal.mossHi);
     }
+    return c;
+  }
 
+  function buildGemSprite(frame, pal) {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+    px(ctx, 6, 2, 4, 1, "#101818");
+    px(ctx, 4, 3, 8, 2, "#101818");
+    px(ctx, 3, 5, 10, 5, "#101818");
+    px(ctx, 4, 10, 8, 2, "#101818");
+    px(ctx, 5, 12, 6, 1, "#101818");
+    px(ctx, 7, 13, 2, 1, "#101818");
+
+    px(ctx, 6, 3, 4, 1, pal.gemHi);
+    px(ctx, 4, 4, 8, 6, pal.gemMid);
+    px(ctx, 5, 10, 6, 2, pal.gemDark);
+    px(ctx, 7, 12, 2, 1, pal.gemDark);
+
+    px(ctx, 5, 4, 3, 2, pal.gemHi);
+    px(ctx, 4, 5, 2, 3, pal.gemHi);
+    px(ctx, 6, 6, 2, 2, "#ffffff");
+    px(ctx, 8, 8, 3, 2, pal.gemDark);
+
+    if (frame === 1) {
+      px(ctx, 3, 2, 1, 3, "#fff6c4");
+      px(ctx, 2, 3, 3, 1, "#fff6c4");
+    } else if (frame === 2) {
+      px(ctx, 11, 3, 1, 1, "#fff6c4");
+      px(ctx, 6, 5, 2, 1, "#ffffff");
+    }
+    return c;
+  }
+
+  function buildBoulderSprite(pal) {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+    px(ctx, 4, 1, 8, 1, pal.wallMortar);
+    px(ctx, 2, 2, 12, 2, pal.wallMortar);
+    px(ctx, 1, 4, 14, 8, pal.wallMortar);
+    px(ctx, 2, 12, 12, 2, pal.wallMortar);
+    px(ctx, 4, 14, 8, 1, pal.wallMortar);
+
+    px(ctx, 4, 2, 8, 1, pal.wallHi);
+    px(ctx, 3, 3, 10, 2, pal.wallBase);
+    px(ctx, 2, 5, 12, 7, pal.wallBase);
+    px(ctx, 3, 12, 10, 1, pal.wallDark);
+    px(ctx, 4, 13, 8, 1, pal.wallDark);
+    px(ctx, 4, 3, 5, 2, pal.wallHi);
+    px(ctx, 3, 4, 3, 3, pal.wallHi);
+    px(ctx, 9, 5, 1, 2, pal.wallDark);
+    px(ctx, 10, 7, 2, 1, pal.wallDark);
+    px(ctx, 9, 10, 4, 2, pal.wallDark);
+    return c;
+  }
+
+  function buildPortalSprite(open, pulse, pal) {
+    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
+    const ctx = c.getContext("2d");
+    px(ctx, 1, 1, 14, 15, pal.wallDark);
+    px(ctx, 1, 1, 14, 2, pal.wallHi);
+    px(ctx, 2, 0, 12, 2, pal.wallBase);
+    px(ctx, 2, 4, 1, 2, open ? pal.portalA : pal.wallMortar);
+    px(ctx, 13, 4, 1, 2, open ? pal.portalA : pal.wallMortar);
+    px(ctx, 2, 8, 1, 2, open ? pal.portalB : pal.wallMortar);
+    px(ctx, 13, 8, 1, 2, open ? pal.portalB : pal.wallMortar);
+
+    px(ctx, 4, 3, 8, 12, "#0d0c10");
+    px(ctx, 5, 2, 6, 1, "#0d0c10");
+
+    if (!open) {
+      px(ctx, 4, 4, 8, 1, "#7b5e36");
+      px(ctx, 4, 10, 8, 1, "#7b5e36");
+      px(ctx, 5, 3, 1, 12, "#9a7746");
+      px(ctx, 7, 3, 2, 12, "#6c502b");
+      px(ctx, 10, 3, 1, 12, "#9a7746");
+      px(ctx, 6, 7, 4, 3, "#49371f");
+      px(ctx, 7, 8, 2, 1, pal.portalB);
+    } else {
+      const a = pulse ? pal.portalA : pal.portalB;
+      const b = pulse ? pal.portalB : pal.portalA;
+      px(ctx, 4, 3, 8, 12, b);
+      px(ctx, 5, 4, 6, 10, a);
+      px(ctx, 6, 5, 4, 8, "#ffffff");
+      px(ctx, 3, 14, 10, 2, pal.wallHi);
+    }
     return c;
   }
 
   function buildExplorerSprite(facing, frame) {
     const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
     const ctx = c.getContext("2d");
-
-    const OUTLINE = "#1b130d";
-    const HAT_HI = "#dfa45a";
-    const HAT_MID = "#b97735";
-    const HAT_DARK = "#7d4c20";
-    const HAT_BAND = "#4a2a14";
-    const SKIN = "#eab888";
-    const SKIN_SH = "#cb9262";
-    const SCARF_HI = "#57e4d3";
-    const SCARF_MID = "#28a99b";
-    const SCARF_DARK = "#196d65";
-    const TUNIC = "#c6b084";
-    const TUNIC_SH = "#96805a";
-    const PACK = "#7a4c26";
-    const PACK_HI = "#9e6636";
-    const BOOT = "#3d2818";
-
+    const OL = "#1b130d", HH = "#dfa45a", HM = "#b97735", HD = "#7d4c20", HB = "#4a2a14";
+    const SK = "#eab888", SS = "#cb9262", FH = "#57e4d3", FM = "#28a99b", FD = "#196d65";
+    const TU = "#c6b084", TS = "#96805a", PK = "#7a4c26", PH = "#9e6636", BT = "#3d2818";
     const bob = frame === 1 ? -1 : 0;
     const stepL = frame === 1 ? -1 : frame === 2 ? 1 : 0;
     const stepR = -stepL;
 
     if (facing === "down") {
-      // Wide-brim explorer hat
-      px(ctx, 4, 1 + bob, 8, 1, OUTLINE);
-      px(ctx, 3, 2 + bob, 10, 2, OUTLINE);
-      px(ctx, 4, 2 + bob, 8, 1, HAT_HI);
-      px(ctx, 4, 3 + bob, 8, 1, HAT_MID);
-      px(ctx, 2, 4 + bob, 12, 2, OUTLINE);
-      px(ctx, 3, 4 + bob, 10, 1, HAT_BAND);
-      px(ctx, 3, 5 + bob, 10, 1, HAT_HI);
-      px(ctx, 1, 5 + bob, 2, 1, HAT_DARK);
-      px(ctx, 13, 5 + bob, 2, 1, HAT_DARK);
-
-      // Head & face
-      px(ctx, 4, 6 + bob, 8, 3, OUTLINE);
-      px(ctx, 5, 6 + bob, 6, 3, SKIN);
-      px(ctx, 5, 6 + bob, 6, 1, SKIN_SH); // hat brim shadow
-      px(ctx, 6, 7 + bob, 1, 1, OUTLINE); // left eye
-      px(ctx, 9, 7 + bob, 1, 1, OUTLINE); // right eye
-
-      // Bright teal scarf
-      px(ctx, 3, 9 + bob, 10, 2, OUTLINE);
-      px(ctx, 4, 9 + bob, 8, 1, SCARF_HI);
-      px(ctx, 4, 10 + bob, 8, 1, SCARF_MID);
-      // Scarf tail flutters on step
-      const tailX = frame === 1 ? 10 : 9;
-      px(ctx, tailX, 11 + bob, 2, 2, OUTLINE);
-      px(ctx, tailX, 11 + bob, 2, 1, SCARF_DARK);
-
-      // Tunic & satchel strap
-      px(ctx, 4, 11 + bob, 8, 2, OUTLINE);
-      px(ctx, 5, 11 + bob, 6, 2, TUNIC);
-      px(ctx, 5, 11 + bob, 1, 2, PACK);
-      px(ctx, 6, 12 + bob, 1, 1, PACK_HI);
-
-      // Arms
-      px(ctx, 3, 11 + bob + (frame === 1 ? 1 : 0), 1, 2, SKIN);
-      px(ctx, 12, 11 + bob + (frame === 2 ? 1 : 0), 1, 2, SKIN);
-
-      // Boots
-      px(ctx, 5, 13 + Math.min(0, stepL), 2, 2, BOOT);
-      px(ctx, 9, 13 + Math.min(0, stepR), 2, 2, BOOT);
-      px(ctx, 5, 13 + Math.min(0, stepL), 2, 1, "#5c3e26");
-      px(ctx, 9, 13 + Math.min(0, stepR), 2, 1, "#5c3e26");
+      px(ctx, 4, 1 + bob, 8, 1, OL); px(ctx, 3, 2 + bob, 10, 2, OL); px(ctx, 4, 2 + bob, 8, 1, HH); px(ctx, 4, 3 + bob, 8, 1, HM);
+      px(ctx, 2, 4 + bob, 12, 2, OL); px(ctx, 3, 4 + bob, 10, 1, HB); px(ctx, 3, 5 + bob, 10, 1, HH); px(ctx, 1, 5 + bob, 2, 1, HD); px(ctx, 13, 5 + bob, 2, 1, HD);
+      px(ctx, 4, 6 + bob, 8, 3, OL); px(ctx, 5, 6 + bob, 6, 3, SK); px(ctx, 5, 6 + bob, 6, 1, SS); px(ctx, 6, 7 + bob, 1, 1, OL); px(ctx, 9, 7 + bob, 1, 1, OL);
+      px(ctx, 3, 9 + bob, 10, 2, OL); px(ctx, 4, 9 + bob, 8, 1, FH); px(ctx, 4, 10 + bob, 8, 1, FM);
+      const tx = frame === 1 ? 10 : 9; px(ctx, tx, 11 + bob, 2, 2, OL); px(ctx, tx, 11 + bob, 2, 1, FD);
+      px(ctx, 4, 11 + bob, 8, 2, OL); px(ctx, 5, 11 + bob, 6, 2, TU); px(ctx, 5, 11 + bob, 1, 2, PK); px(ctx, 6, 12 + bob, 1, 1, PH);
+      px(ctx, 5, 13 + Math.min(0, stepL), 2, 2, BT); px(ctx, 9, 13 + Math.min(0, stepR), 2, 2, BT);
     } else if (facing === "up") {
-      // Hat crown & brim
-      px(ctx, 4, 1 + bob, 8, 1, OUTLINE);
-      px(ctx, 3, 2 + bob, 10, 2, OUTLINE);
-      px(ctx, 4, 2 + bob, 8, 1, HAT_HI);
-      px(ctx, 4, 3 + bob, 8, 1, HAT_MID);
-      px(ctx, 2, 4 + bob, 12, 2, OUTLINE);
-      px(ctx, 3, 4 + bob, 10, 1, HAT_BAND);
-      px(ctx, 3, 5 + bob, 10, 1, HAT_MID);
-
-      // Back of head / hair
-      px(ctx, 4, 6 + bob, 8, 3, OUTLINE);
-      px(ctx, 5, 6 + bob, 6, 3, "#54351e");
-
-      // Scarf collar
-      px(ctx, 3, 9 + bob, 10, 2, OUTLINE);
-      px(ctx, 4, 9 + bob, 8, 1, SCARF_HI);
-      px(ctx, 4, 10 + bob, 8, 1, SCARF_MID);
-
-      // Explorer backpack
-      px(ctx, 4, 10 + bob, 8, 4, OUTLINE);
-      px(ctx, 5, 10 + bob, 6, 3, PACK);
-      px(ctx, 5, 10 + bob, 6, 1, PACK_HI);
-      px(ctx, 6, 12 + bob, 4, 1, "#4a2c14");
-      // Rolled bedroll detail
-      px(ctx, 6, 11 + bob, 1, 1, "#cfa054");
-      px(ctx, 9, 11 + bob, 1, 1, "#cfa054");
-
-      // Boots
-      px(ctx, 5, 13 + Math.min(0, stepL), 2, 2, BOOT);
-      px(ctx, 9, 13 + Math.min(0, stepR), 2, 2, BOOT);
+      px(ctx, 4, 1 + bob, 8, 1, OL); px(ctx, 3, 2 + bob, 10, 2, OL); px(ctx, 4, 2 + bob, 8, 1, HH); px(ctx, 4, 3 + bob, 8, 1, HM);
+      px(ctx, 2, 4 + bob, 12, 2, OL); px(ctx, 3, 4 + bob, 10, 1, HB); px(ctx, 3, 5 + bob, 10, 1, HM);
+      px(ctx, 4, 6 + bob, 8, 3, OL); px(ctx, 5, 6 + bob, 6, 3, "#54351e");
+      px(ctx, 3, 9 + bob, 10, 2, OL); px(ctx, 4, 9 + bob, 8, 1, FH); px(ctx, 4, 10 + bob, 8, 1, FM);
+      px(ctx, 4, 10 + bob, 8, 4, OL); px(ctx, 5, 10 + bob, 6, 3, PK); px(ctx, 5, 10 + bob, 6, 1, PH);
+      px(ctx, 5, 13 + Math.min(0, stepL), 2, 2, BT); px(ctx, 9, 13 + Math.min(0, stepR), 2, 2, BT);
     } else {
-      // Side profile drawn facing RIGHT; flip horizontally for LEFT
-      const side = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-      const sctx = side.getContext("2d");
-
-      // Hat
-      px(sctx, 4, 1 + bob, 7, 1, OUTLINE);
-      px(sctx, 3, 2 + bob, 9, 2, OUTLINE);
-      px(sctx, 4, 2 + bob, 7, 1, HAT_HI);
-      px(sctx, 4, 3 + bob, 7, 1, HAT_MID);
-      px(sctx, 2, 4 + bob, 12, 2, OUTLINE);
-      px(sctx, 3, 4 + bob, 10, 1, HAT_BAND);
-      px(sctx, 3, 5 + bob, 10, 1, HAT_HI);
-
-      // Head profile
-      px(sctx, 4, 6 + bob, 7, 3, OUTLINE);
-      px(sctx, 5, 6 + bob, 6, 3, SKIN);
-      px(sctx, 5, 6 + bob, 6, 1, SKIN_SH);
-      px(sctx, 9, 7 + bob, 1, 1, OUTLINE); // eye
-      px(sctx, 5, 6 + bob, 1, 2, "#54351e"); // hair side
-
-      // Scarf + trailing tip behind
-      px(sctx, 2, 9 + bob, 9, 2, OUTLINE);
-      px(sctx, 4, 9 + bob, 7, 1, SCARF_HI);
-      px(sctx, 4, 10 + bob, 7, 1, SCARF_MID);
-      px(sctx, 2, 9 + bob + (frame === 1 ? 1 : 0), 2, 1, SCARF_HI);
-      px(sctx, 1, 10 + bob + (frame === 1 ? 1 : 0), 2, 1, SCARF_DARK);
-
-      // Backpack behind + tunic front
-      px(sctx, 3, 10 + bob, 3, 3, OUTLINE);
-      px(sctx, 3, 11 + bob, 2, 2, PACK);
-      px(sctx, 5, 11 + bob, 5, 2, OUTLINE);
-      px(sctx, 6, 11 + bob, 4, 2, TUNIC);
-      px(sctx, 6, 11 + bob, 1, 2, TUNIC_SH);
-
-      // Striding boots
-      const bx1 = frame === 1 ? 4 : frame === 2 ? 7 : 5;
-      const bx2 = frame === 1 ? 9 : frame === 2 ? 5 : 8;
-      px(sctx, bx1, 13, 3, 2, BOOT);
-      px(sctx, bx2, 13, 3, 2, BOOT);
-      px(sctx, bx1, 13, 2, 1, "#5c3e26");
-      px(sctx, bx2, 13, 2, 1, "#5c3e26");
-
-      if (facing === "left") {
-        ctx.save();
-        ctx.translate(SPRITE_SIZE, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(side, 0, 0);
-        ctx.restore();
-      } else {
-        ctx.drawImage(side, 0, 0);
-      }
+      const s = makeCanvas(16, 16), sc = s.getContext("2d");
+      px(sc, 4, 1 + bob, 7, 1, OL); px(sc, 3, 2 + bob, 9, 2, OL); px(sc, 4, 2 + bob, 7, 1, HH); px(sc, 4, 3 + bob, 7, 1, HM);
+      px(sc, 2, 4 + bob, 12, 2, OL); px(sc, 3, 4 + bob, 10, 1, HB); px(sc, 3, 5 + bob, 10, 1, HH);
+      px(sc, 4, 6 + bob, 7, 3, OL); px(sc, 5, 6 + bob, 6, 3, SK); px(sc, 5, 6 + bob, 6, 1, SS); px(sc, 9, 7 + bob, 1, 1, OL); px(sc, 5, 6 + bob, 1, 2, "#54351e");
+      px(sc, 2, 9 + bob, 9, 2, OL); px(sc, 4, 9 + bob, 7, 1, FH); px(sc, 4, 10 + bob, 7, 1, FM);
+      px(sc, 2, 9 + bob + (frame === 1 ? 1 : 0), 2, 1, FH); px(sc, 1, 10 + bob + (frame === 1 ? 1 : 0), 2, 1, FD);
+      px(sc, 3, 10 + bob, 3, 3, OL); px(sc, 3, 11 + bob, 2, 2, PK); px(sc, 5, 11 + bob, 5, 2, OL); px(sc, 6, 11 + bob, 4, 2, TU); px(sc, 6, 11 + bob, 1, 2, TS);
+      const bx1 = frame === 1 ? 4 : frame === 2 ? 7 : 5, bx2 = frame === 1 ? 9 : frame === 2 ? 5 : 8;
+      px(sc, bx1, 13, 3, 2, BT); px(sc, bx2, 13, 3, 2, BT);
+      if (facing === "left") { ctx.save(); ctx.translate(16, 0); ctx.scale(-1, 1); ctx.drawImage(s, 0, 0); ctx.restore(); }
+      else ctx.drawImage(s, 0, 0);
     }
-
-    return c;
-  }
-
-  function buildGemSprite(frame) {
-    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const ctx = c.getContext("2d");
-
-    // Original cut teal-emerald temple crystal with bright specular facets
-    px(ctx, 6, 2, 4, 1, "#0d3530");
-    px(ctx, 4, 3, 8, 2, "#0d3530");
-    px(ctx, 3, 5, 10, 5, "#0d3530");
-    px(ctx, 4, 10, 8, 2, "#0d3530");
-    px(ctx, 5, 12, 6, 1, "#0d3530");
-    px(ctx, 7, 13, 2, 1, "#0d3530");
-
-    // Faceted body
-    px(ctx, 6, 3, 4, 1, "#4de2cf");
-    px(ctx, 4, 4, 8, 2, "#29c0ae");
-    px(ctx, 4, 6, 8, 4, "#1f9c8e");
-    px(ctx, 5, 10, 6, 2, "#147267");
-    px(ctx, 7, 12, 2, 1, "#0f564e");
-
-    // Top-left bright bevel facets
-    px(ctx, 5, 4, 3, 2, "#87fff0");
-    px(ctx, 4, 5, 2, 3, "#5ceadb");
-    px(ctx, 6, 6, 2, 2, "#c8fff7");
-    px(ctx, 8, 8, 3, 2, "#178175");
-    px(ctx, 9, 4, 2, 2, "#45d7c4");
-
-    // Subtle sparkle glint
-    if (frame === 1) {
-      px(ctx, 3, 2, 1, 3, "#fff6c2");
-      px(ctx, 2, 3, 3, 1, "#fff6c2");
-      px(ctx, 11, 10, 1, 1, "#b4fff4");
-    } else if (frame === 2) {
-      px(ctx, 11, 3, 1, 1, "#fff6c2");
-      px(ctx, 6, 5, 2, 1, "#ffffff");
-    }
-
-    return c;
-  }
-
-  function buildExitSprite(open, pulse) {
-    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const ctx = c.getContext("2d");
-
-    // Carved stone temple archway
-    px(ctx, 0, 0, 16, 16, "#2c231c");
-    // Outer arch masonry
-    px(ctx, 1, 1, 14, 15, "#5a5044");
-    px(ctx, 1, 1, 14, 2, "#8b7f6e");
-    px(ctx, 2, 0, 12, 2, "#736859");
-    px(ctx, 1, 14, 14, 2, "#3a332b");
-    // Carved pillar runes
-    px(ctx, 2, 4, 1, 2, open ? "#5be8d7" : "#403830");
-    px(ctx, 13, 4, 1, 2, open ? "#5be8d7" : "#403830");
-    px(ctx, 2, 8, 1, 2, open ? "#ffd46b" : "#403830");
-    px(ctx, 13, 8, 1, 2, open ? "#ffd46b" : "#403830");
-
-    // Inner doorway recess
-    px(ctx, 4, 3, 8, 12, "#14100c");
-    px(ctx, 5, 2, 6, 1, "#14100c");
-
-    if (!open) {
-      // Sealed bronze gate bars
-      px(ctx, 4, 4, 8, 1, "#7b5e36");
-      px(ctx, 4, 10, 8, 1, "#7b5e36");
-      px(ctx, 5, 3, 1, 12, "#9a7746");
-      px(ctx, 7, 3, 2, 12, "#6c502b");
-      px(ctx, 10, 3, 1, 12, "#9a7746");
-      // Center lock sigil
-      px(ctx, 6, 7, 4, 3, "#49371f");
-      px(ctx, 7, 8, 2, 1, "#c4944e");
-    } else {
-      // Radiant golden-cyan open portal stairs
-      const glow = pulse ? "#7fffea" : "#3ad0be";
-      const core = pulse ? "#fff2ae" : "#f0cb66";
-      px(ctx, 4, 3, 8, 12, "#186b63");
-      px(ctx, 5, 4, 6, 10, glow);
-      px(ctx, 6, 5, 4, 8, core);
-      px(ctx, 7, 6, 2, 6, "#ffffff");
-      // Bottom stone threshold step
-      px(ctx, 3, 14, 10, 2, "#8f8371");
-      px(ctx, 4, 13, 8, 1, "#b4a690");
-    }
-
-    return c;
-  }
-
-  function buildBoulderSprite() {
-    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const ctx = c.getContext("2d");
-
-    // Heavy rounded carved temple stone boulder
-    px(ctx, 4, 1, 8, 1, "#1e1915");
-    px(ctx, 2, 2, 12, 2, "#1e1915");
-    px(ctx, 1, 4, 14, 8, "#1e1915");
-    px(ctx, 2, 12, 12, 2, "#1e1915");
-    px(ctx, 4, 14, 8, 1, "#1e1915");
-
-    // Main rock body
-    px(ctx, 4, 2, 8, 1, "#8d8679");
-    px(ctx, 3, 3, 10, 2, "#7d766a");
-    px(ctx, 2, 5, 12, 7, "#6b655a");
-    px(ctx, 3, 12, 10, 1, "#4f4a41");
-    px(ctx, 4, 13, 8, 1, "#3f3b33");
-
-    // Sunlit top-left facet & bevel
-    px(ctx, 4, 3, 5, 2, "#a9a192");
-    px(ctx, 3, 4, 3, 3, "#9b9384");
-    px(ctx, 5, 2, 3, 1, "#bfb6a6");
-
-    // Subtle carved temple seam/crack
-    px(ctx, 9, 5, 1, 2, "#464139");
-    px(ctx, 10, 7, 2, 1, "#464139");
-    px(ctx, 4, 9, 3, 1, "#534e45");
-    px(ctx, 7, 10, 2, 1, "#8a8275");
-    // Underside shading
-    px(ctx, 9, 10, 4, 2, "#514c43");
-    px(ctx, 12, 6, 2, 4, "#595349");
-
     return c;
   }
 
   function buildSpikesSprite(glint) {
-    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const ctx = c.getContext("2d");
-
-    // Recessed dark iron/stone floor grate
-    px(ctx, 1, 10, 14, 5, "#191410");
-    px(ctx, 2, 11, 12, 3, "#3c352d");
-    px(ctx, 2, 13, 12, 1, "#27211c");
-
-    // Three forged temple spikes
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
+    px(ctx, 1, 10, 14, 5, "#191410"); px(ctx, 2, 11, 12, 3, "#3c352d");
     const xs = [2, 6, 10];
     for (let i = 0; i < xs.length; i++) {
       const sx = xs[i];
-      px(ctx, sx, 9, 4, 3, "#4e4942");
-      px(ctx, sx + 1, 5, 2, 5, "#878177");
-      px(ctx, sx + 1, 3, 2, 2, "#b5afa4");
-      px(ctx, sx + 1, 2, 1, 2, "#d8d1c5");
-      // Metallic dark right edge
+      px(ctx, sx, 9, 4, 3, "#4e4942"); px(ctx, sx + 1, 5, 2, 5, "#878177"); px(ctx, sx + 1, 2, 1, 3, "#d8d1c5");
       px(ctx, sx + 2, 5, 1, 6, "#57524a");
-      px(ctx, sx + 3, 9, 1, 3, "#3b3630");
     }
-
-    if (glint) {
-      px(ctx, 7, 1, 1, 2, "#fff5cc");
-      px(ctx, 6, 2, 3, 1, "#fff5cc");
-    }
-
+    if (glint) { px(ctx, 7, 1, 1, 2, "#fff5cc"); px(ctx, 6, 2, 3, 1, "#fff5cc"); }
     return c;
   }
 
   function buildKeySprite(colorName) {
-    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const ctx = c.getContext("2d");
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
     const pal = colorName === "blue"
       ? { ol: "#0f233c", hi: "#a8dcff", mid: "#429eff", dark: "#225ea8" }
       : colorName === "red"
         ? { ol: "#3b1014", hi: "#ffb0b0", mid: "#eb4e4e", dark: "#9e2428" }
         : { ol: "#36250a", hi: "#fff1a8", mid: "#f0be40", dark: "#a87918" };
-
-    // Ornate bow (ring head)
-    px(ctx, 3, 4, 5, 1, pal.ol);
-    px(ctx, 2, 5, 7, 5, pal.ol);
-    px(ctx, 3, 10, 5, 1, pal.ol);
-    px(ctx, 3, 5, 5, 5, pal.mid);
-    px(ctx, 3, 5, 3, 2, pal.hi);
-    px(ctx, 5, 8, 3, 2, pal.dark);
-    px(ctx, 4, 6, 2, 2, pal.ol); // ring hole
-
-    // Shaft & teeth
-    px(ctx, 8, 6, 6, 4, pal.ol);
-    px(ctx, 8, 7, 6, 2, pal.mid);
-    px(ctx, 8, 7, 5, 1, pal.hi);
-    px(ctx, 10, 9, 2, 3, pal.ol);
-    px(ctx, 12, 9, 2, 2, pal.ol);
-    px(ctx, 10, 9, 1, 2, pal.dark);
-    px(ctx, 12, 9, 1, 1, pal.mid);
-
+    px(ctx, 3, 4, 5, 1, pal.ol); px(ctx, 2, 5, 7, 5, pal.ol); px(ctx, 3, 10, 5, 1, pal.ol);
+    px(ctx, 3, 5, 5, 5, pal.mid); px(ctx, 3, 5, 3, 2, pal.hi); px(ctx, 4, 6, 2, 2, pal.ol);
+    px(ctx, 8, 6, 6, 4, pal.ol); px(ctx, 8, 7, 6, 2, pal.mid); px(ctx, 8, 7, 5, 1, pal.hi);
+    px(ctx, 10, 9, 2, 3, pal.ol); px(ctx, 12, 9, 2, 2, pal.ol);
     return c;
   }
 
   function buildDoorSprite(colorName) {
-    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const ctx = c.getContext("2d");
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
     const pal = colorName === "blue"
       ? { frame: "#3a78c2", hi: "#7ec2ff", dark: "#1e416e", gem: "#8ef0ff" }
       : colorName === "red"
         ? { frame: "#c23a3e", hi: "#ff8c8f", dark: "#6e1d20", gem: "#ffd1a8" }
         : { frame: "#c89632", hi: "#ffdf78", dark: "#755214", gem: "#fff6bf" };
-
-    // Stone border frame
-    px(ctx, 0, 0, 16, 16, "#2c241c");
-    px(ctx, 1, 1, 14, 14, pal.frame);
-    px(ctx, 1, 1, 14, 2, pal.hi);
-    px(ctx, 1, 13, 14, 2, pal.dark);
-
-    // Recessed heavy panel
-    px(ctx, 3, 3, 10, 10, "#3b2c20");
-    px(ctx, 4, 4, 8, 8, "#4c3929");
-    // Cross reinforcement bars
-    px(ctx, 3, 7, 10, 2, pal.dark);
-    px(ctx, 7, 3, 2, 10, pal.dark);
-    px(ctx, 4, 7, 8, 1, pal.frame);
-
-    // Corner rivets
-    px(ctx, 2, 2, 1, 1, pal.hi);
-    px(ctx, 13, 2, 1, 1, pal.hi);
-    px(ctx, 2, 13, 1, 1, pal.dark);
-    px(ctx, 13, 13, 1, 1, pal.dark);
-
-    // Center keyhole crest
-    px(ctx, 6, 5, 4, 6, "#1f1712");
-    px(ctx, 7, 6, 2, 2, pal.gem);
-    px(ctx, 7, 8, 2, 2, pal.hi);
-
+    px(ctx, 0, 0, 16, 16, "#2c241c"); px(ctx, 1, 1, 14, 14, pal.frame);
+    px(ctx, 1, 1, 14, 2, pal.hi); px(ctx, 1, 13, 14, 2, pal.dark);
+    px(ctx, 3, 3, 10, 10, "#3b2c20"); px(ctx, 4, 4, 8, 8, "#4c3929");
+    px(ctx, 3, 7, 10, 2, pal.dark); px(ctx, 7, 3, 2, 10, pal.dark);
+    px(ctx, 6, 5, 4, 6, "#1f1712"); px(ctx, 7, 6, 2, 2, pal.gem); px(ctx, 7, 8, 2, 2, pal.hi);
     return c;
   }
 
   function buildCheckpointSprite(lit, frame) {
-    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const ctx = c.getContext("2d");
-
-    // Stone pedestal base
-    px(ctx, 3, 12, 10, 3, "#1f1914");
-    px(ctx, 4, 11, 8, 3, "#6b6154");
-    px(ctx, 4, 11, 8, 1, "#948774");
-    px(ctx, 5, 8, 6, 4, "#544c42");
-    // Bronze bowl
-    px(ctx, 3, 6, 10, 3, "#2a1e13");
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
+    px(ctx, 3, 12, 10, 3, "#1f1914"); px(ctx, 4, 11, 8, 3, "#6b6154"); px(ctx, 4, 11, 8, 1, "#948774");
+    px(ctx, 5, 8, 6, 4, "#544c42"); px(ctx, 3, 6, 10, 3, "#2a1e13");
     px(ctx, 4, 6, 8, 2, lit ? "#d49b44" : "#735b38");
-    px(ctx, 4, 6, 8, 1, lit ? "#ffd578" : "#8f744a");
-
-    if (!lit) {
-      // Unlit embers / charcoal
-      px(ctx, 5, 5, 6, 1, "#4a433d");
-      px(ctx, 6, 4, 4, 1, "#625a52");
-    } else {
-      // Blazing pixel flame
-      const shift = frame === 1 ? 1 : 0;
-      px(ctx, 5, 3, 6, 4, "#d95b16");
-      px(ctx, 6, 2 + shift, 4, 4, "#ff9d2e");
-      px(ctx, 7 - shift, 1, 2, 3, "#ffcf4a");
-      px(ctx, 7, 4, 2, 2, "#fff7b8");
+    if (!lit) { px(ctx, 5, 5, 6, 1, "#4a433d"); }
+    else {
+      const sh = frame === 1 ? 1 : 0;
+      px(ctx, 5, 3, 6, 4, "#d95b16"); px(ctx, 6, 2 + sh, 4, 4, "#ff9d2e");
+      px(ctx, 7 - sh, 1, 2, 3, "#ffcf4a"); px(ctx, 7, 4, 2, 2, "#fff7b8");
     }
+    return c;
+  }
 
+  function buildAirBubbleSprite(frame) {
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
+    const r = frame === 1 ? 1 : 0;
+    px(ctx, 5, 3 - r, 6, 1, "#b8fbff");
+    px(ctx, 3, 5, 10, 6, "#2c8da8");
+    px(ctx, 4, 4, 8, 8, "#47c4db");
+    px(ctx, 5, 5, 6, 6, "#7ae8f7");
+    px(ctx, 5, 5, 3, 2, "#e8feff");
+    px(ctx, 6, 4, 2, 1, "#ffffff");
+    px(ctx, 9, 9, 2, 2, "#2f9ab5");
     return c;
   }
 
   function buildSnakeSprite(facing, frame) {
-    const c = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const ctx = c.getContext("2d");
-
-    const OL = "#132414";
-    const DARK = "#26632c";
-    const MID = "#3fa142";
-    const HI = "#7de065";
-    const BELLY = "#cfe087";
-    const EYE = "#ffdf40";
-    const TONGUE = "#f04545";
-
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
     const wave = frame === 1 ? 1 : 0;
-    const base = makeCanvas(SPRITE_SIZE, SPRITE_SIZE);
-    const bctx = base.getContext("2d");
+    const base = makeCanvas(16, 16), b = base.getContext("2d");
+    px(b, 1, 9 + wave, 3, 2, "#132414"); px(b, 3, 7 - wave, 4, 4, "#132414"); px(b, 4, 8 - wave, 3, 2, "#3fa142");
+    px(b, 6, 9 + wave, 4, 3, "#132414"); px(b, 7, 10 + wave, 3, 1, "#cfe087");
+    px(b, 9, 5, 5, 6, "#132414"); px(b, 10, 6, 3, 4, "#3fa142"); px(b, 10, 5, 3, 1, "#7de065"); px(b, 12, 6, 1, 1, "#ffdf40");
+    if (frame === 1) { px(b, 14, 8, 2, 1, "#f04545"); }
+    if (facing === "left") { ctx.save(); ctx.translate(16, 0); ctx.scale(-1, 1); ctx.drawImage(base, 0, 0); ctx.restore(); }
+    else ctx.drawImage(base, 0, 0);
+    return c;
+  }
 
-    if (facing === "right" || facing === "left") {
-      // Slithering viper drawn facing RIGHT
-      // Tail wave
-      px(bctx, 1, 9 + wave, 3, 2, OL);
-      px(bctx, 2, 9 + wave, 2, 1, DARK);
-      // Coiled body
-      px(bctx, 3, 7 - wave, 4, 4, OL);
-      px(bctx, 4, 8 - wave, 3, 2, MID);
-      px(bctx, 4, 7 - wave, 2, 1, HI);
-      px(bctx, 6, 9 + wave, 4, 3, OL);
-      px(bctx, 7, 10 + wave, 3, 1, BELLY);
-      px(bctx, 7, 9 + wave, 2, 1, MID);
-      // Raised hood & head
-      px(bctx, 9, 5, 5, 6, OL);
-      px(bctx, 10, 6, 3, 4, MID);
-      px(bctx, 10, 5, 3, 1, HI);
-      px(bctx, 11, 8, 2, 2, BELLY);
-      // Fierce glowing eye
-      px(bctx, 12, 6, 1, 1, EYE);
-      // Flickering forked tongue
-      if (frame === 1) {
-        px(bctx, 14, 8, 2, 1, TONGUE);
-        px(bctx, 15, 7, 1, 1, TONGUE);
-      }
+  function buildBatSprite(frame) {
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
+    const up = frame === 1;
+    // Wings
+    px(ctx, 1, up ? 4 : 8, 4, 4, "#241930"); px(ctx, 2, up ? 5 : 8, 3, 2, "#614280");
+    px(ctx, 11, up ? 4 : 8, 4, 4, "#241930"); px(ctx, 11, up ? 5 : 8, 3, 2, "#614280");
+    // Body + ears
+    px(ctx, 5, 5, 6, 6, "#1b1224"); px(ctx, 6, 6, 4, 4, "#4b3363");
+    px(ctx, 5, 3, 2, 2, "#241930"); px(ctx, 9, 3, 2, 2, "#241930");
+    // Glowing eyes
+    px(ctx, 6, 7, 1, 1, "#ff5c5c"); px(ctx, 9, 7, 1, 1, "#ff5c5c");
+    px(ctx, 7, 9, 1, 1, "#ffffff"); px(ctx, 8, 9, 1, 1, "#ffffff");
+    return c;
+  }
 
-      if (facing === "left") {
-        ctx.save();
-        ctx.translate(SPRITE_SIZE, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(base, 0, 0);
-        ctx.restore();
-      } else {
-        ctx.drawImage(base, 0, 0);
-      }
-    } else {
-      // Vertical snake (front/down or up)
-      px(ctx, 4, 1 + wave, 8, 5, OL);
-      px(ctx, 5, 2 + wave, 6, 3, MID);
-      px(ctx, 5, 2 + wave, 4, 1, HI);
-      // S-curve body
-      px(ctx, 6 - wave, 6, 5, 4, OL);
-      px(ctx, 7 - wave, 7, 3, 2, DARK);
-      px(ctx, 5 + wave, 9, 5, 4, OL);
-      px(ctx, 6 + wave, 10, 3, 2, MID);
-      if (facing === "down") {
-        // Head facing viewer
-        px(ctx, 5, 3, 6, 4, OL);
-        px(ctx, 6, 4, 4, 2, HI);
-        px(ctx, 6, 5, 1, 1, EYE);
-        px(ctx, 9, 5, 1, 1, EYE);
-        if (frame === 1) {
-          px(ctx, 7, 7, 2, 2, TONGUE);
-        }
-      } else {
-        px(ctx, 7, 13, 2, 2, DARK);
-      }
-    }
+  function buildSpiderSprite(frame) {
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
+    const s = frame === 1 ? 1 : 0;
+    // 8 animated legs
+    px(ctx, 1, 5 + s, 4, 1, "#1a1418"); px(ctx, 11, 5 - s, 4, 1, "#1a1418");
+    px(ctx, 1, 8 - s, 4, 1, "#2a1f26"); px(ctx, 11, 8 + s, 4, 1, "#2a1f26");
+    px(ctx, 2, 11 + s, 3, 1, "#1a1418"); px(ctx, 11, 11 - s, 3, 1, "#1a1418");
+    // Body
+    px(ctx, 4, 5, 8, 7, "#140e12"); px(ctx, 5, 6, 6, 5, "#33222b");
+    px(ctx, 6, 6, 4, 2, "#4f3240");
+    // Red eyes + hourglass mark
+    px(ctx, 6, 9, 1, 1, "#ff3b3b"); px(ctx, 9, 9, 1, 1, "#ff3b3b");
+    px(ctx, 7, 7, 2, 1, "#e63b4b");
+    return c;
+  }
 
+  function buildFireSpiritSprite(frame) {
+    const c = makeCanvas(16, 16), ctx = c.getContext("2d");
+    const sh = frame === 1 ? 1 : 0;
+    px(ctx, 4, 5, 8, 8, "#a62b12");
+    px(ctx, 5, 2 + sh, 6, 10, "#e65b1c");
+    px(ctx, 6, 1 + (1 - sh), 4, 10, "#ff9d2e");
+    px(ctx, 6, 6, 4, 5, "#fff199");
+    px(ctx, 6, 8, 1, 2, "#2a0e06"); px(ctx, 9, 8, 1, 2, "#2a0e06");
+    return c;
+  }
+
+  function buildBossSprite(frame, pal) {
+    const c = makeCanvas(24, 24), ctx = c.getContext("2d");
+    const bob = frame === 1 ? 1 : 0;
+    // Crowned Ancient Guardian Idol
+    px(ctx, 4, 2 + bob, 16, 18, "#120c0e");
+    px(ctx, 5, 3 + bob, 14, 16, pal.wallBase);
+    px(ctx, 5, 3 + bob, 14, 3, pal.wallHi);
+    // Crown horns
+    px(ctx, 3, 1 + bob, 3, 5, pal.portalB);
+    px(ctx, 18, 1 + bob, 3, 5, pal.portalB);
+    px(ctx, 10, 0 + bob, 4, 4, pal.portalA);
+    // Glowing armor core
+    px(ctx, 7, 13 + bob, 10, 5, pal.wallDark);
+    px(ctx, 9, 14 + bob, 6, 3, frame === 1 ? pal.portalA : pal.portalB);
+    px(ctx, 11, 15 + bob, 2, 1, "#ffffff");
+    // Fierce eyes
+    px(ctx, 7, 7 + bob, 4, 3, "#140a0a"); px(ctx, 13, 7 + bob, 4, 3, "#140a0a");
+    px(ctx, 8, 8 + bob, 2, 2, "#ff4d4d"); px(ctx, 14, 8 + bob, 2, 2, "#ff4d4d");
+    // Shoulder plates
+    px(ctx, 1, 9 + bob, 4, 8, pal.wallDark); px(ctx, 19, 9 + bob, 4, 8, pal.wallDark);
+    px(ctx, 1, 9 + bob, 4, 2, pal.wallHi); px(ctx, 19, 9 + bob, 4, 2, pal.wallHi);
     return c;
   }
 
   function createRenderer(canvas) {
     const ctx = canvas.getContext("2d");
-    const sprites = {
-      empty: [buildEmptyTile(0), buildEmptyTile(1), buildEmptyTile(2)],
-      sand: [buildSandTile(0), buildSandTile(1), buildSandTile(2)],
-      wall: [buildWallTile(0, false), buildWallTile(1, false)],
-      wallMossy: [buildWallTile(0, true), buildWallTile(1, true)],
-      gem: [buildGemSprite(0), buildGemSprite(1), buildGemSprite(2)],
-      boulder: buildBoulderSprite(),
+
+    // Static world-independent sprites
+    const staticSprites = {
       spikes: [buildSpikesSprite(false), buildSpikesSprite(true)],
-      keys: {
-        gold: buildKeySprite("gold"),
-        blue: buildKeySprite("blue"),
-        red: buildKeySprite("red")
-      },
-      doors: {
-        gold: buildDoorSprite("gold"),
-        blue: buildDoorSprite("blue"),
-        red: buildDoorSprite("red")
-      },
+      keys: { gold: buildKeySprite("gold"), blue: buildKeySprite("blue"), red: buildKeySprite("red") },
+      doors: { gold: buildDoorSprite("gold"), blue: buildDoorSprite("blue"), red: buildDoorSprite("red") },
       checkpointOff: buildCheckpointSprite(false, 0),
       checkpointOn: [buildCheckpointSprite(true, 0), buildCheckpointSprite(true, 1)],
-      snakes: {
+      airBubble: [buildAirBubbleSprite(0), buildAirBubbleSprite(1)],
+      snake: {
         left: [buildSnakeSprite("left", 0), buildSnakeSprite("left", 1)],
         right: [buildSnakeSprite("right", 0), buildSnakeSprite("right", 1)],
-        up: [buildSnakeSprite("up", 0), buildSnakeSprite("up", 1)],
-        down: [buildSnakeSprite("down", 0), buildSnakeSprite("down", 1)]
+        up: [buildSnakeSprite("left", 0), buildSnakeSprite("left", 1)],
+        down: [buildSnakeSprite("right", 0), buildSnakeSprite("right", 1)]
       },
-      exitClosed: buildExitSprite(false, false),
-      exitOpen: [buildExitSprite(true, false), buildExitSprite(true, true)],
+      bat: [buildBatSprite(0), buildBatSprite(1)],
+      spider: [buildSpiderSprite(0), buildSpiderSprite(1)],
+      fire: [buildFireSpiritSprite(0), buildFireSpiritSprite(1)],
       player: {
         down: [buildExplorerSprite("down", 0), buildExplorerSprite("down", 1), buildExplorerSprite("down", 2)],
         up: [buildExplorerSprite("up", 0), buildExplorerSprite("up", 1), buildExplorerSprite("up", 2)],
@@ -696,85 +413,80 @@
       }
     };
 
-    const particles = [];
-    const motes = [];
-    let shakeTimer = 0;
-    let shakeStrength = 0;
+    let cachedThemeKey = "";
+    let themeSprites = null;
 
-    for (let i = 0; i < 18; i++) {
+    function ensureWorldSprites(world) {
+      const key = world.id + ":" + world.cycle;
+      if (key === cachedThemeKey && themeSprites) return themeSprites;
+      cachedThemeKey = key;
+      const pal = world.palette;
+      themeSprites = {
+        empty: [buildEmptyTile(0, pal), buildEmptyTile(1, pal), buildEmptyTile(2, pal)],
+        sand: [buildSandTile(0, pal), buildSandTile(1, pal), buildSandTile(2, pal)],
+        wall: [buildWallTile(0, false, pal), buildWallTile(1, false, pal)],
+        wallMossy: [buildWallTile(0, true, pal), buildWallTile(1, true, pal)],
+        gem: [buildGemSprite(0, pal), buildGemSprite(1, pal), buildGemSprite(2, pal)],
+        boulder: buildBoulderSprite(pal),
+        exitClosed: buildPortalSprite(false, false, pal),
+        exitOpen: [buildPortalSprite(true, false, pal), buildPortalSprite(true, true, pal)],
+        boss: [buildBossSprite(0, pal), buildBossSprite(1, pal)]
+      };
+      return themeSprites;
+    }
+
+    const particles = [];
+    const popups = [];
+    const motes = [];
+    for (let i = 0; i < 24; i++) {
       motes.push({
         x: Math.random(),
         y: Math.random(),
-        speed: 0.008 + Math.random() * 0.015,
+        speed: 0.015 + Math.random() * 0.03,
         phase: Math.random() * Math.PI * 2,
         size: Math.random() < 0.5 ? 2 : 3
       });
     }
 
-    let cssW = 320;
-    let cssH = 320;
-    let dpr = 1;
-    let tileSize = 48;
-
-    function computeTileSize() {
-      const target = Math.min(cssW / 9.2, cssH / 9.2);
-      const raw = Math.max(32, Math.min(64, Math.floor(target)));
-      const snapped16 = Math.round(raw / 16) * 16;
-      return Math.abs(snapped16 - raw) <= 6 && snapped16 >= 32 ? snapped16 : raw;
-    }
+    let shakeTimer = 0;
+    let shakeStrength = 0;
+    let cssW = 320, cssH = 320, dpr = 1, tileSize = 48;
 
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
       cssW = Math.max(160, Math.floor(rect.width));
       cssH = Math.max(160, Math.floor(rect.height));
       dpr = Math.min(global.devicePixelRatio || 1, 2);
-
       canvas.width = Math.floor(cssW * dpr);
       canvas.height = Math.floor(cssH * dpr);
-      tileSize = computeTileSize();
+      const raw = Math.max(30, Math.min(60, Math.floor(Math.min(cssW / 9.4, cssH / 9.4))));
+      const sn = Math.round(raw / 16) * 16;
+      tileSize = Math.abs(sn - raw) <= 6 && sn >= 32 ? sn : raw;
     }
 
-    function getViewportTiles() {
-      return { w: cssW / tileSize, h: cssH / tileSize };
-    }
+    function getViewportTiles() { return { w: cssW / tileSize, h: cssH / tileSize }; }
 
-    function spawnBurst(tileX, tileY, colors, count, speedMax, gravity) {
-      const cx = tileX + 0.5;
-      const cy = tileY + 0.5;
+    function spawnBurst(tx, ty, colors, count, speedMax, gravity) {
+      if (particles.length > 140) particles.splice(0, count);
       for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-        const speed = 0.7 + Math.random() * speedMax;
+        const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const sp = 0.7 + Math.random() * speedMax;
         particles.push({
-          x: cx + (Math.random() - 0.5) * 0.3,
-          y: cy + (Math.random() - 0.5) * 0.3,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.5,
-          life: 0.25 + Math.random() * 0.24,
-          maxLife: 0.49,
+          x: tx + 0.5 + (Math.random() - 0.5) * 0.28,
+          y: ty + 0.5 + (Math.random() - 0.5) * 0.28,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 0.5,
+          life: 0.26 + Math.random() * 0.22,
+          maxLife: 0.48,
           size: Math.random() < 0.55 ? 0.14 : 0.10,
           color: colors[i % colors.length],
-          gravity: gravity != null ? gravity : 4.2
+          gravity: gravity != null ? gravity : 4.0
         });
       }
     }
 
-    function spawnBumpDust(tileX, tileY, dir) {
-      const dirVec = TG.DIRS[dir] || { dx: 0, dy: 0 };
-      const ox = tileX + 0.5 - dirVec.dx * 0.42;
-      const oy = tileY + 0.5 - dirVec.dy * 0.42;
-      for (let i = 0; i < 4; i++) {
-        particles.push({
-          x: ox + (Math.random() - 0.5) * 0.25,
-          y: oy + (Math.random() - 0.5) * 0.25,
-          vx: -dirVec.dx * (0.4 + Math.random() * 0.5) + (Math.random() - 0.5) * 0.6,
-          vy: -dirVec.dy * (0.4 + Math.random() * 0.5) + (Math.random() - 0.5) * 0.6,
-          life: 0.16 + Math.random() * 0.1,
-          maxLife: 0.26,
-          size: 0.09,
-          color: "#a29684",
-          gravity: 3.5
-        });
-      }
+    function spawnPopup(tx, ty, text, color) {
+      popups.push({ x: tx + 0.5, y: ty + 0.2, text, color: color || "#fff4a8", life: 0.85, maxLife: 0.85 });
     }
 
     function triggerShake(strength, duration) {
@@ -782,41 +494,50 @@
       shakeTimer = Math.max(shakeTimer, duration);
     }
 
-    function processEvents(events) {
-      for (const evt of events) {
+    function processEvents(events, world) {
+      const pal = world ? world.palette : { sandHi: "#e2ba70", sandBase: "#b5843c", gemHi: "#87fff0", gemMid: "#24b8a5", portalA: "#76ffe8", portalB: "#f7d560" };
+      for (let i = 0; i < events.length; i++) {
+        const evt = events[i];
         if (evt.type === "dig") {
-          spawnBurst(evt.x, evt.y, ["#e2ba70", "#c99044", "#a9712c", "#8c5920"], 12, 1.8, 4.2);
+          spawnBurst(evt.x, evt.y, [pal.sandHi, pal.sandBase, pal.sandMid], 10, 1.7, 4.2);
         } else if (evt.type === "gem") {
-          spawnBurst(evt.x, evt.y, ["#87fff0", "#30ccb9", "#fff4b8", "#ffffff"], 14, 2.2, 1.2);
+          spawnBurst(evt.x, evt.y, [pal.gemHi, pal.gemMid, "#fff4b8", "#ffffff"], 14, 2.2, 1.1);
+          spawnPopup(evt.x, evt.y, "+100", pal.gemHi);
+        } else if (evt.type === "air") {
+          spawnBurst(evt.x, evt.y, ["#b8fbff", "#47c4db", "#ffffff"], 12, 1.8, -1.6);
+          spawnPopup(evt.x, evt.y, "AIR!", "#a6f9ff");
         } else if (evt.type === "key") {
-          const kc = evt.color === "blue" ? ["#96d6ff", "#429eff", "#ffffff"]
-            : evt.color === "red" ? ["#ffb0b0", "#eb4e4e", "#ffffff"]
-              : ["#fff1a8", "#f0be40", "#ffffff"];
-          spawnBurst(evt.x, evt.y, kc, 12, 1.9, 1.0);
+          const kc = evt.color === "blue" ? ["#96d6ff", "#429eff"] : evt.color === "red" ? ["#ffb0b0", "#eb4e4e"] : ["#fff1a8", "#f0be40"];
+          spawnBurst(evt.x, evt.y, kc.concat(["#ffffff"]), 12, 1.9, 1.0);
         } else if (evt.type === "door_open") {
-          const dc = evt.color === "blue" ? ["#7ec2ff", "#3a78c2", "#fff5cc"]
-            : evt.color === "red" ? ["#ff8c8f", "#c23a3e", "#fff5cc"]
-              : ["#ffdf78", "#c89632", "#fff5cc"];
-          spawnBurst(evt.x, evt.y, dc, 14, 2.0, 2.6);
+          spawnBurst(evt.x, evt.y, [pal.portalA, pal.portalB, "#fff5cc"], 14, 2.0, 2.5);
           triggerShake(2.0, 0.12);
         } else if (evt.type === "checkpoint") {
-          spawnBurst(evt.x, evt.y - 0.1, ["#fff7b8", "#ffcf4a", "#ff9d2e", "#d95b16"], 16, 2.0, -1.2);
-        } else if (evt.type === "snake_crush") {
-          spawnBurst(evt.x, evt.y, ["#7de065", "#3fa142", "#26632c", "#f04545"], 14, 2.2, 3.2);
+          spawnBurst(evt.x, evt.y - 0.1, ["#fff7b8", "#ffcf4a", "#ff9d2e"], 14, 2.0, -1.2);
+          spawnPopup(evt.x, evt.y, "+50", "#ffd56b");
+        } else if (evt.type === "enemy_crush" || evt.type === "snake_crush") {
+          spawnBurst(evt.x, evt.y, ["#7de065", "#ff9d2e", "#ffffff"], 14, 2.3, 3.0);
+          spawnPopup(evt.x, evt.y, "+150", "#ffd56b");
           triggerShake(3.2, 0.15);
+        } else if (evt.type === "boss_hit") {
+          spawnBurst(evt.x, evt.y, ["#ffcf4a", "#ff5c42", "#ffffff"], 20, 2.9, 2.0);
+          spawnPopup(evt.x, evt.y, "+250", "#ffcf4a");
+          triggerShake(5.5, 0.24);
+        } else if (evt.type === "boss_defeated") {
+          spawnBurst(evt.x, evt.y, [pal.portalA, pal.portalB, "#ffffff", "#ffcf4a"], 30, 3.6, 1.2);
+          spawnPopup(evt.x, evt.y, "+" + evt.pts, "#fff6a8");
+          triggerShake(7.5, 0.36);
         } else if (evt.type === "exit_open") {
-          spawnBurst(evt.x, evt.y, ["#fff2ae", "#7fffea", "#ffd46b", "#ffffff"], 18, 2.4, -0.4);
+          spawnBurst(evt.x, evt.y, [pal.portalA, pal.portalB, "#ffffff"], 18, 2.4, -0.4);
           triggerShake(2.5, 0.16);
         } else if (evt.type === "thud") {
-          spawnBurst(evt.x, evt.y + 0.3, ["#9c9486", "#7a7265", "#c8b38d"], 7, 1.5, 2.2);
-          triggerShake(evt.tile === TILE.BOULDER ? 3.5 : 1.5, 0.13);
+          spawnBurst(evt.x, evt.y + 0.3, [pal.wallHi, pal.wallBase], 6, 1.4, 2.2);
+          triggerShake(evt.tile === TILE.BOULDER ? 3.2 : 1.4, 0.12);
         } else if (evt.type === "push") {
-          spawnBurst(evt.x, evt.y + 0.35, ["#9b9384", "#6e685c"], 4, 0.9, 2.8);
+          spawnBurst(evt.x, evt.y + 0.35, [pal.wallHi, pal.wallDark], 4, 0.9, 2.8);
         } else if (evt.type === "death") {
-          spawnBurst(evt.x, evt.y, ["#e86048", "#ffbe73", "#a3998b", "#ffffff"], 18, 2.6, 3.0);
-          triggerShake(6, 0.28);
-        } else if (evt.type === "bump" || evt.type === "exit_locked" || evt.type === "door_locked") {
-          spawnBumpDust(evt.x, evt.y, evt.dir);
+          spawnBurst(evt.x, evt.y, ["#ff6a4f", "#ffcf70", "#ffffff"], 20, 2.8, 3.0);
+          triggerShake(6.5, 0.3);
         }
       }
     }
@@ -826,65 +547,134 @@
         shakeTimer = Math.max(0, shakeTimer - dt);
         if (shakeTimer === 0) shakeStrength = 0;
       }
-
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.life -= dt;
-        if (pt.life <= 0) {
-          particles.splice(i, 1);
-          continue;
-        }
-        pt.vy += (pt.gravity != null ? pt.gravity : 4.2) * dt;
+        if (pt.life <= 0) { particles.splice(i, 1); continue; }
+        pt.vy += (pt.gravity != null ? pt.gravity : 4.0) * dt;
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
       }
-
-      for (const m of motes) {
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pp = popups[i];
+        pp.life -= dt;
+        if (pp.life <= 0) { popups.splice(i, 1); continue; }
+        pp.y -= 1.05 * dt;
+      }
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
         m.y -= m.speed * dt;
-        if (m.y < -0.02) {
-          m.y = 1.02;
-          m.x = Math.random();
-        }
+        if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
       }
     }
 
     function resetEffects() {
       particles.length = 0;
+      popups.length = 0;
       shakeTimer = 0;
       shakeStrength = 0;
+    }
+
+    function drawParallax(world, camX, camY, time) {
+      const pal = world.palette;
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, cssH);
+      bgGrad.addColorStop(0, pal.bgTop);
+      bgGrad.addColorStop(1, pal.bgBot);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      const pxFar = -((camX * 6) % cssW);
+      const pxMid = -((camX * 14) % cssW);
+      const st = world.parallaxStyle;
+
+      if (st === "space") {
+        // Twinkling starfield & ringed planet
+        ctx.fillStyle = "#e8f2ff";
+        for (let i = 0; i < 28; i++) {
+          const sx = ((i * 73 + pxFar * 0.4) % cssW + cssW) % cssW;
+          const sy = (i * 53) % cssH;
+          if ((Math.floor(time * 2) + i) % 5 !== 0) ctx.fillRect(sx, sy, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2);
+        }
+        const planetX = cssW * 0.72 + Math.sin(time * 0.12) * 8;
+        const planetY = cssH * 0.18;
+        ctx.fillStyle = pal.parallaxMid;
+        ctx.beginPath(); ctx.arc(planetX, planetY, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.portalA; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(planetX, planetY, 54, 11, -0.25, 0, Math.PI * 2); ctx.stroke();
+        return;
+      }
+
+      if (st === "haunted") {
+        // Full moon & gothic castle spires
+        ctx.fillStyle = "#e9dff7";
+        ctx.beginPath(); ctx.arc(cssW * 0.76, cssH * 0.14, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal.parallaxFar;
+        for (let i = -1; i < 5; i++) {
+          const bx = i * 96 + (pxFar * 0.5) % 96;
+          ctx.fillRect(bx + 12, cssH * 0.18, 28, cssH);
+          ctx.fillRect(bx + 18, cssH * 0.11, 16, 40);
+          ctx.fillRect(bx + 24, cssH * 0.05, 4, 30);
+        }
+        return;
+      }
+
+      // Far ridge / arches / pyramids / clouds
+      ctx.fillStyle = pal.parallaxFar;
+      for (let i = -1; i < 6; i++) {
+        const bx = i * 92 + (pxFar * 0.6) % 92;
+        if (st === "desert") {
+          ctx.beginPath();
+          ctx.moveTo(bx, cssH * 0.34);
+          ctx.lineTo(bx + 46, cssH * 0.08);
+          ctx.lineTo(bx + 92, cssH * 0.34);
+          ctx.closePath();
+          ctx.fill();
+        } else if (st === "sky") {
+          ctx.fillRect(bx + 10, 28 + (i % 2) * 26, 62, 16);
+          ctx.fillRect(bx + 22, 18 + (i % 2) * 26, 38, 12);
+        } else if (st === "underwater") {
+          const sway = Math.sin(time * 1.4 + i) * 6;
+          ctx.fillRect(bx + 18 + sway, 0, 10, cssH);
+          ctx.fillRect(bx + 54 - sway * 0.6, 0, 6, cssH);
+        } else if (st === "ice") {
+          ctx.beginPath();
+          ctx.moveTo(bx, 0);
+          ctx.lineTo(bx + 22, 58 + (i % 3) * 14);
+          ctx.lineTo(bx + 44, 0);
+          ctx.fill();
+        } else {
+          ctx.fillRect(bx, cssH * 0.16 + (i % 2) * 18, 86, cssH);
+        }
+      }
+
+      // Mid silhouette layer
+      ctx.fillStyle = pal.parallaxMid;
+      ctx.globalAlpha = 0.38;
+      for (let i = -1; i < 7; i++) {
+        const bx = i * 72 + (pxMid * 0.7) % 72;
+        ctx.fillRect(bx, cssH * 0.84 - (i % 3) * 16, 64, cssH);
+      }
+      ctx.globalAlpha = 1;
     }
 
     function getDrawCoords(state, x, y) {
       const a = state.tileAnims ? state.tileAnims[x + "," + y] : null;
       if (!a) return { rx: x, ry: y };
       const t = Math.min(1, a.timer / a.dur);
-      return {
-        rx: a.fromX + (x - a.fromX) * t,
-        ry: a.fromY + (y - a.fromY) * t
-      };
+      return { rx: a.fromX + (x - a.fromX) * t, ry: a.fromY + (y - a.fromY) * t };
     }
 
-    function drawFloorBase(x, y, drawX, drawY, h, state) {
-      ctx.drawImage(sprites.empty[h % sprites.empty.length], drawX, drawY, tileSize, tileSize);
-      if (y > 0) {
-        const above = state.grid[y - 1][x];
-        if (above === TILE.WALL) {
-          ctx.fillStyle = "rgba(12, 8, 5, 0.42)";
-          ctx.fillRect(drawX, drawY, tileSize, Math.max(4, Math.round(tileSize * 0.16)));
-        } else if (above === TILE.SAND) {
-          ctx.fillStyle = "rgba(12, 8, 5, 0.28)";
-          ctx.fillRect(drawX, drawY, tileSize, Math.max(3, Math.round(tileSize * 0.10)));
-        }
-      }
-    }
+    function render(state, transition) {
+      const world = state.world || TG.getWorldForLevel(1);
+      const pal = world.palette;
+      const ws = ensureWorldSprites(world);
 
-    function render(state) {
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.imageSmoothingEnabled = false;
 
-      ctx.fillStyle = "#16110d";
-      ctx.fillRect(0, 0, cssW, cssH);
+      // 1. Animated world parallax background
+      drawParallax(world, state.camera.x, state.camera.y, state.time);
 
       const shakeX = shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 2 * shakeStrength) : 0;
       const shakeY = shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 2 * shakeStrength) : 0;
@@ -900,199 +690,305 @@
       const endY = Math.min(state.height - 1, Math.ceil((camTop + cssH) / tileSize) + 1);
 
       const gemPhase = Math.floor(state.time * 4);
-      const exitPulse = Math.floor(state.time * 4.5) % 2;
+      const exitPulse = Math.floor(state.time * 5) % 2;
       const fireFrame = Math.floor(state.time * 6) % 2;
       const spikeGlint = Math.floor(state.time * 2.5) % 6 === 0;
-      const snakeFrame = Math.floor(state.time * 5.5) % 2;
+      const anim2 = Math.floor(state.time * 5.5) % 2;
 
       const dynamicItems = [];
+      const glowSources = [];
+
+      function drawFloor(x, y, dx, dy, h) {
+        ctx.drawImage(ws.empty[h % 3], dx, dy, tileSize, tileSize);
+        if (state.hasIce && state.ice && state.ice[y] && state.ice[y][x]) {
+          ctx.fillStyle = "rgba(130, 224, 255, 0.34)";
+          ctx.fillRect(dx + 1, dy + 1, tileSize - 2, tileSize - 2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+          const sh = Math.floor((state.time * 18 + x * 9 + y * 5) % tileSize);
+          ctx.fillRect(dx + 4, dy + 3, Math.max(6, Math.round(tileSize * 0.25)), 3);
+          ctx.fillRect(dx + Math.max(4, sh - 6), dy + Math.round(tileSize * 0.65), 8, 2);
+        }
+        if (y > 0) {
+          const ab = state.grid[y - 1][x];
+          if (ab === TILE.WALL) { ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.fillRect(dx, dy, tileSize, Math.max(4, Math.round(tileSize * 0.15))); }
+          else if (ab === TILE.SAND) { ctx.fillStyle = "rgba(0,0,0,0.24)"; ctx.fillRect(dx, dy, tileSize, Math.max(3, Math.round(tileSize * 0.09))); }
+        }
+      }
+
+      // 2. Grid pass
       for (let y = startY; y <= endY; y++) {
         for (let x = startX; x <= endX; x++) {
           const tile = state.grid[y][x];
-          const drawX = offsetX + x * tileSize;
-          const drawY = offsetY + y * tileSize;
+          const dx = offsetX + x * tileSize;
+          const dy = offsetY + y * tileSize;
           const h = hash2(x, y);
 
           if (tile === TILE.EMPTY || tile === TILE.GEM || tile === TILE.BOULDER) {
-            drawFloorBase(x, y, drawX, drawY, h, state);
-            if (tile === TILE.GEM || tile === TILE.BOULDER) {
-              dynamicItems.push({ tile, x, y, h });
-            }
+            drawFloor(x, y, dx, dy, h);
+            if (tile === TILE.GEM || tile === TILE.BOULDER) dynamicItems.push({ tile, x, y, h });
           } else if (tile === TILE.SAND) {
-            ctx.drawImage(sprites.sand[h % sprites.sand.length], drawX, drawY, tileSize, tileSize);
-            const edge = Math.max(2, Math.round(tileSize / 16));
-            ctx.fillStyle = "rgba(255, 232, 180, 0.26)";
-            if (y > 0 && state.grid[y - 1][x] === TILE.EMPTY) {
-              ctx.fillRect(drawX, drawY, tileSize, edge);
-            }
-            ctx.fillStyle = "rgba(38, 22, 8, 0.34)";
-            if (y < state.height - 1 && state.grid[y + 1][x] === TILE.EMPTY) {
-              ctx.fillRect(drawX, drawY + tileSize - edge, tileSize, edge);
-            }
+            ctx.drawImage(ws.sand[h % 3], dx, dy, tileSize, tileSize);
+            const e = Math.max(2, Math.round(tileSize / 16));
+            if (y > 0 && state.grid[y - 1][x] === TILE.EMPTY) { ctx.fillStyle = "rgba(255,240,200,0.22)"; ctx.fillRect(dx, dy, tileSize, e); }
+            if (y < state.height - 1 && state.grid[y + 1][x] === TILE.EMPTY) { ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(dx, dy + tileSize - e, tileSize, e); }
           } else if (tile === TILE.WALL) {
-            const exposedTop = y === 0 || state.grid[y - 1][x] !== TILE.WALL;
-            const showMoss = exposedTop && (h % 5 < 2);
-            const bank = showMoss ? sprites.wallMossy : sprites.wall;
-            ctx.drawImage(bank[h % bank.length], drawX, drawY, tileSize, tileSize);
+            const top = y === 0 || state.grid[y - 1][x] !== TILE.WALL;
+            ctx.drawImage((top && h % 5 < 2 ? ws.wallMossy : ws.wall)[h % 2], dx, dy, tileSize, tileSize);
           } else if (tile === TILE.SPIKES) {
-            drawFloorBase(x, y, drawX, drawY, h, state);
-            ctx.drawImage(sprites.spikes[spikeGlint && (h % 2 === 0) ? 1 : 0], drawX, drawY, tileSize, tileSize);
+            drawFloor(x, y, dx, dy, h);
+            ctx.drawImage(staticSprites.spikes[spikeGlint && h % 2 === 0 ? 1 : 0], dx, dy, tileSize, tileSize);
+          } else if (tile === TILE.AIR_BUBBLE) {
+            drawFloor(x, y, dx, dy, h);
+            const bob = Math.round(Math.sin(state.time * 4 + h) * 3);
+            ctx.drawImage(staticSprites.airBubble[anim2], dx, dy + bob, tileSize, tileSize);
+            glowSources.push({ x: dx + tileSize / 2, y: dy + tileSize / 2, r: tileSize * 1.4, color: "rgba(120,240,255,0.25)" });
           } else if (tile === TILE.KEY_GOLD || tile === TILE.KEY_BLUE || tile === TILE.KEY_RED) {
-            drawFloorBase(x, y, drawX, drawY, h, state);
-            const kc = TG.KEY_COLORS[tile];
+            drawFloor(x, y, dx, dy, h);
             const bob = Math.round(Math.sin(state.time * 4.2 + h) * (tileSize * 0.04));
-            ctx.drawImage(sprites.keys[kc], drawX, drawY + bob, tileSize, tileSize);
+            ctx.drawImage(staticSprites.keys[TG.KEY_COLORS[tile]], dx, dy + bob, tileSize, tileSize);
           } else if (tile === TILE.DOOR_GOLD || tile === TILE.DOOR_BLUE || tile === TILE.DOOR_RED) {
-            const dc = TG.DOOR_COLORS[tile];
-            ctx.drawImage(sprites.doors[dc], drawX, drawY, tileSize, tileSize);
+            ctx.drawImage(staticSprites.doors[TG.DOOR_COLORS[tile]], dx, dy, tileSize, tileSize);
           } else if (tile === TILE.CHECKPOINT) {
-            drawFloorBase(x, y, drawX, drawY, h, state);
+            drawFloor(x, y, dx, dy, h);
             const lit = state.activeCheckpoint && state.activeCheckpoint.x === x && state.activeCheckpoint.y === y;
-            ctx.drawImage(lit ? sprites.checkpointOn[fireFrame] : sprites.checkpointOff, drawX, drawY, tileSize, tileSize);
-            if (lit) {
-              const fg = ctx.createRadialGradient(
-                drawX + tileSize / 2, drawY + tileSize * 0.35, tileSize * 0.08,
-                drawX + tileSize / 2, drawY + tileSize * 0.35, tileSize * 0.85
-              );
-              fg.addColorStop(0, "rgba(255, 190, 72, 0.28)");
-              fg.addColorStop(1, "rgba(255, 140, 32, 0)");
-              ctx.fillStyle = fg;
-              ctx.fillRect(drawX - tileSize / 2, drawY - tileSize / 2, tileSize * 2, tileSize * 2);
-            }
+            ctx.drawImage(lit ? staticSprites.checkpointOn[fireFrame] : staticSprites.checkpointOff, dx, dy, tileSize, tileSize);
+            if (lit) glowSources.push({ x: dx + tileSize / 2, y: dy + tileSize * 0.4, r: tileSize * 2.1, color: "rgba(255,195,85,0.28)" });
           } else if (tile === TILE.EXIT) {
-            const spr = state.exitOpen ? sprites.exitOpen[exitPulse] : sprites.exitClosed;
-            ctx.drawImage(spr, drawX, drawY, tileSize, tileSize);
+            ctx.drawImage(state.exitOpen ? ws.exitOpen[exitPulse] : ws.exitClosed, dx, dy, tileSize, tileSize);
             if (state.exitOpen) {
-              const halo = ctx.createRadialGradient(
-                drawX + tileSize / 2, drawY + tileSize / 2, tileSize * 0.1,
-                drawX + tileSize / 2, drawY + tileSize / 2, tileSize * 0.9
-              );
-              halo.addColorStop(0, exitPulse ? "rgba(127, 255, 234, 0.28)" : "rgba(255, 220, 120, 0.22)");
-              halo.addColorStop(1, "rgba(127, 255, 234, 0)");
-              ctx.fillStyle = halo;
-              ctx.fillRect(drawX - tileSize / 2, drawY - tileSize / 2, tileSize * 2, tileSize * 2);
+              // Glowing animated portal aura
+              const aura = ctx.createRadialGradient(dx + tileSize / 2, dy + tileSize / 2, 4, dx + tileSize / 2, dy + tileSize / 2, tileSize * 1.1);
+              aura.addColorStop(0, exitPulse ? pal.portalA : pal.portalB);
+              aura.addColorStop(1, "rgba(0,0,0,0)");
+              ctx.globalAlpha = 0.36;
+              ctx.fillStyle = aura;
+              ctx.fillRect(dx - tileSize * 0.7, dy - tileSize * 0.7, tileSize * 2.4, tileSize * 2.4);
+              ctx.globalAlpha = 1;
+              glowSources.push({ x: dx + tileSize / 2, y: dy + tileSize / 2, r: tileSize * 2.8, color: "rgba(180,255,245,0.3)" });
             }
           } else {
-            drawFloorBase(x, y, drawX, drawY, h, state);
+            drawFloor(x, y, dx, dy, h);
           }
         }
       }
 
-      // Pass 2: dynamic fallable gems and boulders
+      // 3. Falling/rolling gems & boulders with glowing halos
       for (let i = 0; i < dynamicItems.length; i++) {
         const item = dynamicItems[i];
         const pos = getDrawCoords(state, item.x, item.y);
-        const drawX = offsetX + Math.round(pos.rx * tileSize);
-        const drawY = offsetY + Math.round(pos.ry * tileSize);
-        const isFalling = state.falling && state.falling[item.y] && state.falling[item.y][item.x];
-
+        const dx = offsetX + Math.round(pos.rx * tileSize);
+        const dy = offsetY + Math.round(pos.ry * tileSize);
+        const isFall = state.falling && state.falling[item.y] && state.falling[item.y][item.x];
         if (item.tile === TILE.GEM) {
-          const frame = (gemPhase + (item.h % 3)) % 6;
-          const spriteIdx = frame === 1 ? 1 : frame === 4 ? 2 : 0;
-          const bob = isFalling ? 0 : Math.round(Math.sin(state.time * 4.5 + item.h) * (tileSize * 0.04));
-          ctx.fillStyle = "rgba(10, 6, 3, 0.35)";
-          ctx.fillRect(drawX + Math.round(tileSize * 0.28), drawY + Math.round(tileSize * 0.84), Math.round(tileSize * 0.44), Math.max(3, Math.round(tileSize * 0.1)));
-          ctx.drawImage(sprites.gem[spriteIdx], drawX, drawY + bob, tileSize, tileSize);
-        } else if (item.tile === TILE.BOULDER) {
-          ctx.fillStyle = "rgba(10, 6, 3, 0.42)";
-          ctx.fillRect(drawX + Math.round(tileSize * 0.16), drawY + Math.round(tileSize * 0.84), Math.round(tileSize * 0.68), Math.max(4, Math.round(tileSize * 0.14)));
-          ctx.drawImage(sprites.boulder, drawX, drawY, tileSize, tileSize);
+          const fi = (gemPhase + (item.h % 3)) % 6;
+          const si = fi === 1 ? 1 : fi === 4 ? 2 : 0;
+          const bob = isFall ? 0 : Math.round(Math.sin(state.time * 4.5 + item.h) * (tileSize * 0.04));
+          // Soft gem glow
+          ctx.globalAlpha = 0.22;
+          ctx.fillStyle = pal.gemHi;
+          ctx.beginPath(); ctx.arc(dx + tileSize / 2, dy + tileSize / 2 + bob, tileSize * 0.42, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.drawImage(ws.gem[si], dx, dy + bob, tileSize, tileSize);
+          glowSources.push({ x: dx + tileSize / 2, y: dy + tileSize / 2, r: tileSize * 1.4, color: "rgba(200,255,245,0.22)" });
+        } else {
+          ctx.fillStyle = "rgba(0,0,0,0.38)";
+          ctx.fillRect(dx + Math.round(tileSize * 0.16), dy + Math.round(tileSize * 0.84), Math.round(tileSize * 0.68), Math.max(4, Math.round(tileSize * 0.14)));
+          ctx.drawImage(ws.boulder, dx, dy, tileSize, tileSize);
         }
       }
 
-      // Pass 3: patrolling snakes
-      if (state.snakes) {
-        for (let i = 0; i < state.snakes.length; i++) {
-          const s = state.snakes[i];
-          if (!s.alive) continue;
-          const t = s.animT != null ? s.animT : 1;
-          const rx = s.prevX + (s.x - s.prevX) * t;
-          const ry = s.prevY + (s.y - s.prevY) * t;
-          const sx = offsetX + Math.round(rx * tileSize);
-          const sy = offsetY + Math.round(ry * tileSize);
-          ctx.fillStyle = "rgba(10, 6, 3, 0.42)";
-          ctx.fillRect(sx + Math.round(tileSize * 0.2), sy + Math.round(tileSize * 0.82), Math.round(tileSize * 0.6), Math.max(3, Math.round(tileSize * 0.12)));
-          const sSpr = sprites.snakes[s.facing || "right"][(snakeFrame + i) % 2];
-          ctx.drawImage(sSpr, sx, sy, tileSize, tileSize);
-        }
+      // 4. Enemies (snake, bat, spider, fire spirit)
+      for (let i = 0; i < (state.snakes || []).length; i++) {
+        const e = state.snakes[i];
+        if (!e.alive) continue;
+        const t = e.animT != null ? e.animT : 1;
+        const rx = e.prevX + (e.x - e.prevX) * t;
+        const ry = e.prevY + (e.y - e.prevY) * t;
+        const ex = offsetX + Math.round(rx * tileSize);
+        const ey = offsetY + Math.round(ry * tileSize);
+        const f = (anim2 + i) % 2;
+        if (e.type === "bat") ctx.drawImage(staticSprites.bat[f], ex, ey - Math.round(Math.sin(state.time * 8 + i) * 3), tileSize, tileSize);
+        else if (e.type === "spider") ctx.drawImage(staticSprites.spider[f], ex, ey, tileSize, tileSize);
+        else if (e.type === "fire") {
+          ctx.drawImage(staticSprites.fire[f], ex, ey - Math.round(Math.sin(state.time * 7 + i) * 2), tileSize, tileSize);
+          glowSources.push({ x: ex + tileSize / 2, y: ey + tileSize / 2, r: tileSize * 2.2, color: "rgba(255,150,55,0.32)" });
+        } else ctx.drawImage(staticSprites.snake[e.facing || "right"][f], ex, ey, tileSize, tileSize);
       }
 
-      // Draw explorer (hidden briefly during respawn burst)
+      // 5. Boss Guardian (every 10 levels)
+      if (state.boss && state.boss.alive) {
+        const b = state.boss;
+        const t = b.animT != null ? b.animT : 1;
+        const bx = offsetX + Math.round((b.prevX + (b.x - b.prevX) * t) * tileSize);
+        const by = offsetY + Math.round(b.y * tileSize);
+        const size = Math.round(tileSize * 1.18);
+        const pad = Math.round((size - tileSize) / 2);
+        if (b.hitFlash > 0 && Math.floor(b.hitFlash * 20) % 2 === 0) {
+          ctx.filter = "brightness(2.4)";
+        }
+        ctx.drawImage(ws.boss[fireFrame], bx - pad, by - pad - 2, size, size);
+        ctx.filter = "none";
+
+        // Crisp floating Boss HP bar
+        const barW = Math.round(tileSize * 1.1);
+        const barX = bx + Math.round((tileSize - barW) / 2);
+        const barY = by - pad - 9;
+        ctx.fillStyle = "#120c0c";
+        ctx.fillRect(barX - 1, barY - 1, barW + 2, 7);
+        ctx.fillStyle = "#4d2323";
+        ctx.fillRect(barX, barY, barW, 5);
+        ctx.fillStyle = "#ff5a4a";
+        ctx.fillRect(barX, barY, Math.round(barW * Math.max(0, b.hp / b.maxHp)), 5);
+        glowSources.push({ x: bx + tileSize / 2, y: by + tileSize / 2, r: tileSize * 2.5, color: "rgba(255,95,95,0.28)" });
+      }
+
+      // 6. Explorer with subtle squash-and-stretch step feel
       const p = state.player;
       const pxPos = offsetX + Math.round(p.renderX * tileSize);
       const pyPos = offsetY + Math.round(p.renderY * tileSize);
-
       if (state.status !== "respawning" && state.status !== "game_over") {
-        ctx.fillStyle = "rgba(10, 6, 3, 0.45)";
-        const shW = Math.round(tileSize * 0.56);
-        const shH = Math.max(4, Math.round(tileSize * 0.14));
-        ctx.fillRect(
-          pxPos + Math.round((tileSize - shW) / 2),
-          pyPos + Math.round(tileSize * 0.84),
-          shW,
-          shH
-        );
+        ctx.fillStyle = "rgba(0,0,0,0.42)";
+        ctx.fillRect(pxPos + Math.round(tileSize * 0.22), pyPos + Math.round(tileSize * 0.84), Math.round(tileSize * 0.56), Math.max(4, Math.round(tileSize * 0.14)));
 
-        let frameIdx = 0;
+        let fi = 0;
+        let sqX = 1, sqY = 1;
         if (p.moving) {
-          const phase = p.moveTimer / p.moveDuration;
-          frameIdx = phase < 0.55 ? (p.stepToggle === 0 ? 1 : 2) : 0;
+          const ph = p.moveTimer / p.moveDuration;
+          fi = ph < 0.55 ? (p.stepToggle === 0 ? 1 : 2) : 0;
+          const stretch = Math.sin(ph * Math.PI) * 0.08;
+          sqX = 1 - stretch * 0.5;
+          sqY = 1 + stretch;
         }
-        const pSprite = sprites.player[p.facing][frameIdx];
-        const idleBob = !p.moving ? Math.round(Math.sin(state.time * 4.2) * (tileSize * 0.015)) : 0;
-        ctx.drawImage(pSprite, pxPos, pyPos + idleBob, tileSize, tileSize);
+        const bob = !p.moving ? Math.round(Math.sin(state.time * 4.2) * (tileSize * 0.018)) : 0;
+        const dw = Math.round(tileSize * sqX);
+        const dh = Math.round(tileSize * sqY);
+        ctx.drawImage(
+          staticSprites.player[p.facing][fi],
+          pxPos + Math.round((tileSize - dw) / 2),
+          pyPos + (tileSize - dh) + bob,
+          dw,
+          dh
+        );
       }
 
-      // Dig/bump particles
-      for (const pt of particles) {
-        const alpha = Math.max(0, pt.life / pt.maxLife);
+      // 7. Rising Lava surface (Volcano Core / combined hazard)
+      if (state.hasLava && state.lavaRow < state.height + 1) {
+        const ly = offsetY + Math.round(state.lavaRow * tileSize);
+        if (ly < cssH) {
+          const lg = ctx.createLinearGradient(0, ly, 0, Math.min(cssH, ly + tileSize * 2));
+          lg.addColorStop(0, "#ffbe3b");
+          lg.addColorStop(0.28, "#f04e18");
+          lg.addColorStop(1, "#6b1106");
+          ctx.fillStyle = lg;
+          ctx.fillRect(0, ly, cssW, cssH - ly);
+          // Bubbling magma crust crest
+          ctx.fillStyle = "#fff199";
+          for (let wx = 0; wx < cssW; wx += 14) {
+            const wh = Math.round(Math.sin(state.time * 6 + wx * 0.12) * 3);
+            ctx.fillRect(wx, ly - 2 + wh, 10, 4);
+          }
+        }
+      }
+
+      // 8. Burst particles & score popups
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
         const s = Math.max(2, Math.round(pt.size * tileSize));
-        const sx = offsetX + Math.round(pt.x * tileSize - s / 2);
-        const sy = offsetY + Math.round(pt.y * tileSize - s / 2);
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         ctx.fillStyle = pt.color;
-        ctx.fillRect(sx, sy, s, s);
+        ctx.fillRect(offsetX + Math.round(pt.x * tileSize - s / 2), offsetY + Math.round(pt.y * tileSize - s / 2), s, s);
       }
       ctx.globalAlpha = 1;
 
-      // Ambient drifting golden temple dust motes
-      ctx.fillStyle = "rgba(255, 224, 152, 0.24)";
-      for (const m of motes) {
-        const mx = Math.round(((m.x + Math.sin(state.time * 0.6 + m.phase) * 0.025 + 1) % 1) * cssW);
-        const my = Math.round(m.y * cssH);
-        ctx.fillRect(mx, my, m.size, m.size);
+      if (popups.length > 0) {
+        ctx.font = "bold " + Math.max(11, Math.round(tileSize * 0.28)) + "px monospace";
+        ctx.textAlign = "center";
+        for (let i = 0; i < popups.length; i++) {
+          const pp = popups[i];
+          ctx.globalAlpha = Math.max(0, pp.life / pp.maxLife);
+          const sx = offsetX + Math.round(pp.x * tileSize);
+          const sy = offsetY + Math.round(pp.y * tileSize);
+          ctx.fillStyle = "#120c08";
+          ctx.fillText(pp.text, sx + 1, sy + 1);
+          ctx.fillStyle = pp.color;
+          ctx.fillText(pp.text, sx, sy);
+        }
+        ctx.globalAlpha = 1;
       }
 
-      // Gentle warm radial lantern glow around player (subtle so everything stays bright & legible)
-      const lightX = pxPos + tileSize / 2;
-      const lightY = pyPos + tileSize / 2;
-      const grad = ctx.createRadialGradient(
-        lightX,
-        lightY,
-        tileSize * 1.6,
-        lightX,
-        lightY,
-        Math.max(cssW, cssH) * 0.78
-      );
-      grad.addColorStop(0, "rgba(255, 210, 128, 0.05)");
-      grad.addColorStop(0.55, "rgba(20, 14, 9, 0.06)");
-      grad.addColorStop(1, "rgba(12, 8, 5, 0.42)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, cssW, cssH);
+      // 9. World-specific ambient particles & wind gust streaks
+      ctx.fillStyle = pal.particle;
+      const gustBoost = state.hasWind && state.windState === "gust" ? state.windDir * 1.9 : state.hasWind && state.windState === "warn" ? state.windDir * 0.6 : 0;
+      ctx.globalAlpha = state.hasWind && state.windState === "gust" ? 0.58 : 0.28;
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        let mx = (m.x + Math.sin(state.time * 0.8 + m.phase) * 0.03 + state.time * gustBoost * 0.25) % 1;
+        if (mx < 0) mx += 1;
+        let my = world.particleStyle === "snow" || world.particleStyle === "leaf" ? (1 - m.y) : m.y;
+        const wPx = state.hasWind && state.windState === "gust" ? 12 : m.size;
+        ctx.fillRect(Math.round(mx * cssW), Math.round(my * cssH), wPx, m.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // 10. Lighting / Haunted Castle Darkness Mask
+      const lx = pxPos + tileSize / 2;
+      const ly = pyPos + tileSize / 2;
+      if (state.hasDark) {
+        const flicker = Math.sin(state.time * 9) * 6;
+        const darkGrad = ctx.createRadialGradient(lx, ly, tileSize * 1.3 + flicker * 0.3, lx, ly, tileSize * 4.5 + flicker);
+        darkGrad.addColorStop(0, "rgba(10, 6, 16, 0.0)");
+        darkGrad.addColorStop(0.55, "rgba(10, 6, 16, 0.62)");
+        darkGrad.addColorStop(1, "rgba(6, 4, 10, 0.92)");
+        ctx.fillStyle = darkGrad;
+        ctx.fillRect(0, 0, cssW, cssH);
+      } else {
+        const vig = ctx.createRadialGradient(lx, ly, tileSize * 1.8, lx, ly, Math.max(cssW, cssH) * 0.82);
+        vig.addColorStop(0, pal.ambient);
+        vig.addColorStop(1, "rgba(0, 0, 0, 0.38)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, cssW, cssH);
+      }
+
+      // Soft additive lantern glow around special objects
+      for (let i = 0; i < glowSources.length; i++) {
+        const gs = glowSources[i];
+        if (gs.x < -gs.r || gs.x > cssW + gs.r || gs.y < -gs.r || gs.y > cssH + gs.r) continue;
+        const g = ctx.createRadialGradient(gs.x, gs.y, 4, gs.x, gs.y, gs.r * 0.7);
+        g.addColorStop(0, gs.color);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(gs.x - gs.r, gs.y - gs.r, gs.r * 2, gs.r * 2);
+      }
+
+      // 11. Portal vortex transition animation between worlds!
+      if (transition && transition.active) {
+        const prog = Math.min(1, transition.timer / transition.duration);
+        const targetPal = transition.nextWorld ? transition.nextWorld.palette : pal;
+        const cx = cssW / 2;
+        const cy = cssH / 2;
+        const maxR = Math.hypot(cssW, cssH) * 0.75;
+
+        ctx.fillStyle = targetPal.bgTop;
+        ctx.globalAlpha = Math.min(1, prog < 0.5 ? prog * 2 : (1 - prog) * 2);
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        ctx.globalAlpha = 0.85 * Math.sin(prog * Math.PI);
+        for (let r = 0; r < 5; r++) {
+          ctx.strokeStyle = r % 2 === 0 ? targetPal.portalA : targetPal.portalB;
+          ctx.lineWidth = 4;
+          const rad = ((prog * 1.4 + r * 0.18) % 1) * maxR;
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(4, rad), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
 
       ctx.restore();
     }
 
     resize();
-
-    return {
-      resize,
-      getViewportTiles,
-      processEvents,
-      updateEffects,
-      resetEffects,
-      render
-    };
+    return { resize, getViewportTiles, processEvents, updateEffects, resetEffects, render };
   }
 
   TG.createRenderer = createRenderer;

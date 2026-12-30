@@ -1,16 +1,20 @@
 "use strict";
 
-const CACHE_NAME = "temple-gems-v1";
+const CACHE_NAME = "temple-gems-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./css/style.css",
+  "./vendor/firebase-bundle.js",
+  "./js/firebase-config.js",
+  "./js/worlds.js",
   "./js/levels.js",
   "./js/logic.js",
   "./js/render.js",
   "./js/input.js",
   "./js/audio.js",
+  "./js/leaderboard.js",
   "./js/main.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

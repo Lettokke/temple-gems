@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "sync": "cap sync android"
+    "sync": "cap sync android",
+    "build:firebase": "esbuild src/firebase-entry.js --bundle --minify --format=iife --outfile=www/vendor/firebase-bundle.js"
   },
   "repository": {
     "type": "git",
@@ -22,9 +23,11 @@
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/splash-screen": "^9.0.3",
-    "@capacitor/status-bar": "^9.0.4"
+    "@capacitor/status-bar": "^9.0.4",
+    "firebase": "^13.5.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.7.2"
+    "@capacitor/cli": "^8.7.2",
+    "esbuild": "^0.28.2"
   }
 }

@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /leaderboard/{uid} {
+      // Anyone may view the global top 20 leaderboard.
+      allow read: if true;
+
+      // Players may only create or update their OWN anonymous-auth document.
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && isValidEntry(request.resource.data);
+
+      allow update: if request.auth != null
+        && request.auth.uid == uid
+        && isValidEntry(request.resource.data)
+        && request.resource.data.score >= resource.data.score
+        && request.resource.data.highestLevel >= resource.data.highestLevel;
+
+      // Prevent deleting leaderboard history.
+      allow delete: if false;
+    }
+
+    // Deny access to every other collection by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidEntry(data) {
+      return data.keys().hasAll(['name', 'score', 'highestLevel', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'score', 'highestLevel', 'updatedAt'])
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 18
+        && data.name.matches('^[A-Za-z0-9 _\\-]+$')
+        && data.name.trim().size() >= 1
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 9999999
+        && data.highestLevel is int
+        && data.highestLevel >= 1
+        && data.highestLevel <= 10000
+        && data.updatedAt == request.time;
+    }
+  }
+}
