@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Temple Gems — a pixel-art 2D tile-based puzzle adventure game crafted for touch and desktop." />
+  <meta name="theme-color" content="#1e1813" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Temple Gems</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M6 2h4v2h2v2h2v4h-2v2h-2v2H6v-2H4v-2H2V6h2V4h2V2z' fill='%23104842'/%3E%3Cpath d='M6 4h4v2h2v4h-2v2H6v-2H4V6h2V4z' fill='%2329b6a6'/%3E%3Cpath d='M6 4h2v2H6V4zm-2 2h2v2H4V6z' fill='%2388fff0'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <main class="app-shell" aria-label="Temple Gems game">
+    <header class="hud" role="status" aria-live="polite">
+      <div class="hud-left">
+        <div class="brand-row">
+          <h1 class="game-title">Temple Gems</h1>
+          <span class="stage-chip" id="stage-label">Stage 1</span>
+        </div>
+        <div class="stats-row">
+          <span class="stat" title="Sand tiles cleared">
+            <span class="stat-icon icon-sand" aria-hidden="true"></span>
+            <span class="stat-value" id="sand-counter">0/0</span>
+          </span>
+          <span class="stat" title="Steps taken">
+            <span class="stat-icon icon-step" aria-hidden="true"></span>
+            <span class="stat-value" id="step-counter">0</span>
+          </span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="restart-btn" aria-label="Restart level (R)" title="Restart level (R)">
+          <svg viewBox="0 0 16 16" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M8 2a6 6 0 1 1-5.6 3.9l1.9.7A4 4 0 1 0 8 4H6v2L2.5 3.5 6 1v2h2z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="viewport-frame" aria-label="Game board">
+      <canvas id="game-canvas" width="320" height="320" aria-label="Temple Gems puzzle grid"></canvas>
+      <div class="level-banner" id="level-banner" aria-hidden="true">Sunlit Courtyard</div>
+    </section>
+
+    <nav class="controls-dock" aria-label="Directional controls">
+      <div class="dpad" id="dpad" role="group" aria-label="Move explorer">
+        <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">
+          <svg viewBox="0 0 16 16" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M7 4h2v2h2v2h2v2h1v2H2v-2h1V8h2V6h2V4z" fill="currentColor" />
+          </svg>
+        </button>
+        <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">
+          <svg viewBox="0 0 16 16" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M10 2h2v12h-2v-1H8v-2H6V9H4V7h2V5h2V3h2V2z" fill="currentColor" />
+          </svg>
+        </button>
+        <div class="dpad-center" aria-hidden="true">
+          <span class="dpad-jewel"></span>
+        </div>
+        <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">
+          <svg viewBox="0 0 16 16" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M4 2h2v1h2v2h2v2h2v2h-2v2H8v2H6v1H4V2z" fill="currentColor" />
+          </svg>
+        </button>
+        <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">
+          <svg viewBox="0 0 16 16" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">
+            <path d="M2 4h12v2h-1v2h-2v2H9v2H7v-2H5V8H3V6H2V4z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+      <p class="controls-hint" id="controls-hint">Tap or hold D-pad · Swipe board · Arrows / WASD</p>
+    </nav>
+  </main>
+
+  <script defer src="./js/levels.js"></script>
+  <script defer src="./js/logic.js"></script>
+  <script defer src="./js/render.js"></script>
+  <script defer src="./js/input.js"></script>
+  <script defer src="./js/main.js"></script>
+</body>
+</html>
