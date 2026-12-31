@@ -160,14 +160,83 @@
       }
     }
 
+    let totalKeys = 0;
+    let totalDoors = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (KEY_COLORS[grid[y][x]]) totalKeys++;
+        if (DOOR_COLORS[grid[y][x]]) totalDoors++;
+      }
+    }
+
     const okAir = !airCheck || airSet.size >= 2;
+    const allKeysOk = pickedKeys.size === totalKeys;
+    const allDoorsOk = openedDoors.size === totalDoors;
     return {
       ok: exitReached && gems.size >= gemsNeeded && okAir,
+      strictOk: exitReached && gems.size >= gemsNeeded && okAir && allKeysOk && allDoorsOk,
+      allKeysOk,
+      allDoorsOk,
       reachable: visited,
       exitReached,
       gemCount: gems.size,
-      airCount: airSet.size
+      airCount: airSet.size,
+      pickedKeys: pickedKeys.size,
+      totalKeys,
+      openedDoors: openedDoors.size,
+      totalDoors
     };
+  }
+
+  function settleGridCopy(grid, w, h) {
+    const g = grid.map(function (row) { return row.slice(); });
+    const falling = makeGrid(w, h, false);
+    for (let step = 0; step < h * 2 + 8; step++) {
+      let anyChanged = false;
+      const moved = new Set();
+      for (let y = h - 2; y >= 0; y--) {
+        for (let x = 0; x < w; x++) {
+          const k = x + "," + y;
+          if (moved.has(k)) continue;
+          const t = g[y][x];
+          if (t !== TILE.BOULDER && t !== TILE.GEM) continue;
+          const wasFalling = falling[y][x];
+          const below = g[y + 1][x];
+          if (below === TILE.EMPTY) {
+            g[y + 1][x] = t;
+            falling[y + 1][x] = true;
+            g[y][x] = TILE.EMPTY;
+            falling[y][x] = false;
+            moved.add(x + "," + (y + 1));
+            anyChanged = true;
+            continue;
+          }
+          if (wasFalling) {
+            falling[y][x] = false;
+            anyChanged = true;
+          }
+          if ((below === TILE.BOULDER || below === TILE.GEM) && !falling[y + 1][x]) {
+            if (x > 0 && g[y][x - 1] === TILE.EMPTY && g[y + 1][x - 1] === TILE.EMPTY) {
+              g[y][x - 1] = t;
+              falling[y][x - 1] = false;
+              g[y][x] = TILE.EMPTY;
+              falling[y][x] = false;
+              moved.add((x - 1) + "," + y);
+              anyChanged = true;
+            } else if (x < w - 1 && g[y][x + 1] === TILE.EMPTY && g[y + 1][x + 1] === TILE.EMPTY) {
+              g[y][x + 1] = t;
+              falling[y][x + 1] = false;
+              g[y][x] = TILE.EMPTY;
+              falling[y][x] = false;
+              moved.add((x + 1) + "," + y);
+              anyChanged = true;
+            }
+          }
+        }
+      }
+      if (!anyChanged) break;
+    }
+    return g;
   }
 
   function buildBossLevel(levelNum, world, rng) {
@@ -279,19 +348,19 @@
       enemies.push({ type: "spider", x: 2, y: 8, prevX: 2, prevY: 8, dx: 1, dy: 0, alive: true, animT: 1, facing: "right" });
     }
 
-    // Air bubbles for oxygen worlds
+    // Air bubbles for oxygen worlds (safely clear of side spikes)
     if (world.hazards.indexOf("air") !== -1) {
-      grid[h - 2][4] = TILE.AIR_BUBBLE;
-      grid[h - 2][w - 5] = TILE.AIR_BUBBLE;
+      grid[h - 2][2] = TILE.AIR_BUBBLE;
+      grid[h - 2][w - 3] = TILE.AIR_BUBBLE;
       grid[5][2] = TILE.AIR_BUBBLE;
       grid[5][w - 3] = TILE.AIR_BUBBLE;
     }
 
-    // Slippery ice floor strips for ice worlds
+    // Slippery ice floor strips for ice worlds (never adjacent to spikes or spawn)
     if (world.hazards.indexOf("ice") !== -1) {
       for (let x = 2; x < w - 2; x++) {
         if (grid[8][x] === TILE.EMPTY) ice[8][x] = true;
-        if (grid[10][x] === TILE.EMPTY && x !== midX) ice[10][x] = true;
+        if (grid[10][x] === TILE.EMPTY && x !== midX && x !== midX - 3 && x !== midX + 3) ice[10][x] = true;
       }
     }
 
@@ -505,9 +574,89 @@
     };
   }
 
+  function buildLevel9JungleII(world) {
+    // Balanced Jungle Temple II introduction to slippery ice + stone-immune Fire Spirits.
+    // Open upper gallery gives plenty of room to dodge the Fire Spirit, a clear gold key/door
+    // guards the exit, an optional boulder drops on the patrolling snake (+100), and ice patches
+    // stay safely away from traps with generous gems (5/8) and time (135s).
+    const w = 13;
+    const h = 11;
+    const grid = makeGrid(w, h, TILE.EMPTY);
+    const ice = makeGrid(w, h, false);
+
+    const layout = [
+      "WWWWWWWWWWWWW",
+      "W*...F...*WEW",
+      "W..O.....#WdW",
+      "W..#...#...#W",
+      "W..S...T...*W",
+      "W.W.W.C.W.W.W",
+      "W*..#..*..#.W",
+      "W..WW...WW..W",
+      "W*..#...#..*W",
+      "Wk....P....*W",
+      "WWWWWWWWWWWWW"
+    ];
+
+    let spawn = { x: 6, y: 9 };
+    let exit = { x: 11, y: 1 };
+    const enemies = [];
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ch = layout[y][x];
+        if (ch === "P") { spawn = { x, y }; grid[y][x] = TILE.EMPTY; }
+        else if (ch === "F") {
+          enemies.push({ type: "fire", x, y, prevX: x, prevY: y, dx: 1, dy: 0, alive: true, animT: 1, facing: "right" });
+          grid[y][x] = TILE.EMPTY;
+        } else if (ch === "T") {
+          enemies.push({ type: "bat", x, y, prevX: x, prevY: y, dx: 1, dy: 0, alive: true, animT: 1, facing: "right" });
+          grid[y][x] = TILE.EMPTY;
+        } else if (ch === "S") {
+          enemies.push({ type: "snake", x, y, prevX: x, prevY: y, dx: -1, dy: 0, alive: true, animT: 1, facing: "left" });
+          grid[y][x] = TILE.EMPTY;
+        } else {
+          grid[y][x] = CHAR_TO_TILE[ch] != null ? CHAR_TO_TILE[ch] : TILE.EMPTY;
+        }
+      }
+    }
+
+    // Small, readable ice slide patches far from traps and locked doors
+    ice[8][5] = true; ice[8][6] = true; ice[8][7] = true;
+    ice[6][5] = true; ice[6][6] = true;
+    ice[3][4] = true; ice[3][5] = true; ice[3][6] = true;
+
+    const gemTotal = countTile(grid, TILE.GEM);
+    return {
+      levelNum: 9,
+      index: 8,
+      name: world.name + " · 9",
+      subtitle: world.hazardLabel,
+      tutorialHint: "Fire Spirits resist stones · Dodge them!",
+      tutorialTarget: null,
+      hasStoneGate: false,
+      world,
+      isBoss: false,
+      boss: null,
+      width: w,
+      height: h,
+      grid,
+      ice,
+      snakes: enemies,
+      spawn,
+      exit,
+      sandTotal: countTile(grid, TILE.SAND),
+      gemTotal,
+      gemsNeeded: 5,
+      timeLimit: 135,
+      seed: 9
+    };
+  }
+
   // Embeds a guaranteed Stone-Kill Gate protecting the Exit Portal on selected later levels:
   // Player enters from left (gx-1, 2), digs sand (gx, 2) under stone O(gx, 1),
   // crushing patrolling snake S(gx, 3). Stone drops into recessed pit (gx, 4), clearing row 3 to E!
+  // Also leaves (gx+1, 2) open as an upper bypass so dropping the stone early never soft-locks.
   function carveStoneKillGate(grid, ice, w, h, enemies, reserved) {
     const gx = w - 4;
     const exit = { x: w - 2, y: 3 };
@@ -522,11 +671,12 @@
       }
     }
 
-    // Upper stone-drop alcove (dig sand at (gx,2) to drop O(gx,1))
+    // Upper stone-drop alcove (dig sand at (gx,2) to drop O(gx,1)) + open upper bypass (gx+1,2)
     grid[1][gx] = TILE.BOULDER;
     grid[2][gx - 2] = TILE.EMPTY;
     grid[2][gx - 1] = TILE.EMPTY;
     grid[2][gx] = TILE.SAND;
+    grid[2][gx + 1] = TILE.EMPTY;
 
     // Bridge row 3 guarded by snake S; exit at (w-2, 3)
     grid[3][gx - 2] = TILE.EMPTY;
@@ -581,6 +731,9 @@
     if (n === 5) {
       return buildLevel5Underwater(world);
     }
+    if (n === 9) {
+      return buildLevel9JungleII(world);
+    }
     if (n % 10 === 0) {
       return buildBossLevel(n, world, rng);
     }
@@ -588,6 +741,8 @@
     // Smoothly scale map size with fair upper caps for mobile portrait playability
     const w = Math.min(19, 11 + Math.floor((n - 1) / 4) * 2);
     const h = Math.min(15, 9 + Math.floor((n - 1) / 6) * 2);
+    const needsAir = world.hazards.indexOf("air") !== -1;
+    const needsLava = world.hazards.indexOf("lava") !== -1;
     const grid = makeGrid(w, h, TILE.WALL);
     const ice = makeGrid(w, h, false);
 
@@ -619,7 +774,7 @@
       if (!stepped) stack.pop();
     }
 
-    // Step 2: Open extra loops by turning ~48% of interior stone dividers into sand/floor
+    // Step 2: Open extra loops by turning ~52% of interior stone dividers into sand/floor
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
         if (grid[y][x] === TILE.WALL && rng() < 0.52) {
@@ -695,14 +850,13 @@
     });
     shuffle(rng, freeCells);
 
-    // Step 5: Place Keys & Locked Doors (levels 3+, up to 3 colors, always verified!)
+    // Step 5: Place Keys & Locked Doors (levels 3+, up to 3 colors, strict all-keys & all-doors check!)
     const desiredKeys = n < 3 ? 0 : n < 6 ? 1 : n < 13 ? 2 : 3;
     const keyColors = ["gold", "blue", "red"];
     let placedDoors = 0;
 
     for (let kc = 0; kc < desiredKeys; kc++) {
       const color = keyColors[kc];
-      // Find a key spot & a valid door spot (door near exit or cutting a side room, verified solvable!)
       let doorSpot = null;
       const doorCandidates = [
         { x: exit.x, y: exit.y + 1 },
@@ -719,22 +873,25 @@
 
         const prev = grid[dc.y][dc.x];
         grid[dc.y][dc.x] = DOOR_TILE_BY_COLOR[color];
-        // Pick a key position reachable WITHOUT opening this door
+        // Pick a key position reachable WITHOUT opening this door, and away from bottom row on lava worlds
         const withoutDoor = verifySolvable(grid, w, h, spawn, exit, 0, false).reachable;
         let keySpot = null;
-        for (let f = 0; f < freeCells.length; f++) {
-          const fc = freeCells[f];
-          const fk = fc.x + "," + fc.y;
-          if (reserved.has(fk) || fk === dk) continue;
-          if (withoutDoor.has(fk) && grid[fc.y][fc.x] !== TILE.WALL) {
-            keySpot = fc;
-            break;
+        for (let pass = 0; pass < (needsLava ? 2 : 1) && !keySpot; pass++) {
+          for (let f = 0; f < freeCells.length; f++) {
+            const fc = freeCells[f];
+            const fk = fc.x + "," + fc.y;
+            if (reserved.has(fk) || fk === dk) continue;
+            if (needsLava && pass === 0 && fc.y >= h - 2) continue;
+            if (withoutDoor.has(fk) && grid[fc.y][fc.x] !== TILE.WALL) {
+              keySpot = fc;
+              break;
+            }
           }
         }
         if (keySpot) {
           const prevKey = grid[keySpot.y][keySpot.x];
           grid[keySpot.y][keySpot.x] = KEY_TILE_BY_COLOR[color];
-          if (verifySolvable(grid, w, h, spawn, exit, 0, false).exitReached) {
+          if (verifySolvable(grid, w, h, spawn, exit, 0, false).strictOk) {
             reserved.add(dk);
             reserved.add(keySpot.x + "," + keySpot.y);
             doorSpot = dc;
@@ -762,22 +919,24 @@
       }
     }
 
-    // Step 7: Place Gems (scaled cleanly, reachable even before boulder placement)
+    // Step 7: Place Gems (avoid bottom row first on rising-lava levels!)
     const targetGems = Math.min(15, 5 + Math.floor((n - 1) / 2));
     let gemTotal = 0;
     const afterDoors = verifySolvable(grid, w, h, spawn, exit, 0, false).reachable;
-    for (let i = 0; i < freeCells.length && gemTotal < targetGems; i++) {
-      const gc = freeCells[i];
-      const gk = gc.x + "," + gc.y;
-      if (reserved.has(gk) || !afterDoors.has(gk)) continue;
-      grid[gc.y][gc.x] = TILE.GEM;
-      reserved.add(gk);
-      gemTotal++;
+    for (let pass = 0; pass < (needsLava ? 2 : 1) && gemTotal < targetGems; pass++) {
+      for (let i = 0; i < freeCells.length && gemTotal < targetGems; i++) {
+        const gc = freeCells[i];
+        const gk = gc.x + "," + gc.y;
+        if (reserved.has(gk) || !afterDoors.has(gk)) continue;
+        if (needsLava && pass === 0 && gc.y >= h - 2) continue;
+        grid[gc.y][gc.x] = TILE.GEM;
+        reserved.add(gk);
+        gemTotal++;
+      }
     }
     const gemsNeeded = Math.max(3, gemTotal <= 5 ? gemTotal - 1 : gemTotal - (n >= 8 ? 2 : 1));
 
     // Step 8: Place Air Bubbles for underwater/space/oxygen-combined worlds
-    const needsAir = world.hazards.indexOf("air") !== -1;
     if (needsAir) {
       let airPlaced = 0;
       let upperPlaced = false;
@@ -786,7 +945,6 @@
         const ac = freeCells[i];
         const ak = ac.x + "," + ac.y;
         if (reserved.has(ak) || !afterDoors.has(ak)) continue;
-        // First bubble near spawn, second bubble in upper half so players never run dry near the exit
         if (airPlaced === 0 && Math.abs(ac.y - spawn.y) > 3) continue;
         if (airPlaced === 1 && ac.y > Math.floor(h / 2)) continue;
         grid[ac.y][ac.x] = TILE.AIR_BUBBLE;
@@ -794,7 +952,6 @@
         airPlaced++;
         if (ac.y <= Math.floor(h / 2)) upperPlaced = true;
       }
-      // Guarantee upper-half coverage and at least 3 distinct air bubbles if room allows
       if (!upperPlaced) {
         for (let i = 0; i < freeCells.length; i++) {
           const ac = freeCells[i];
@@ -816,7 +973,34 @@
       }
     }
 
-    // Step 9: Place Boulders safely (reject any boulder that blocks strict zero-push solvability!)
+    function isSpecialTile(t) {
+      return (
+        t === TILE.EXIT ||
+        t === TILE.GEM ||
+        t === TILE.CHECKPOINT ||
+        t === TILE.AIR_BUBBLE ||
+        Boolean(KEY_COLORS[t]) ||
+        Boolean(DOOR_COLORS[t])
+      );
+    }
+
+    function isAdjToSpecial(x, y) {
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < 4; i++) {
+        const nx = x + dirs[i][0];
+        const ny = y + dirs[i][1];
+        if (nx === spawn.x && ny === spawn.y) return true;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h) {
+          const t = grid[ny][nx];
+          if (t === TILE.EXIT || t === TILE.CHECKPOINT || t === TILE.AIR_BUBBLE || KEY_COLORS[t] || DOOR_COLORS[t]) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Step 9: Place Boulders safely (strict solvability BEFORE and AFTER natural gravity settling!)
     const targetBoulders = Math.min(14, 1 + Math.floor(n / 1.8));
     let bouldersPlaced = 0;
     for (let i = 0; i < freeCells.length && bouldersPlaced < targetBoulders; i++) {
@@ -824,31 +1008,41 @@
       const bk = bc.x + "," + bc.y;
       if (reserved.has(bk) || bc.y >= h - 2) continue;
       if (manhattan(bc.x, bc.y, spawn.x, spawn.y) < 2) continue;
-      // Avoid dropping boulder immediately onto player head on frame 1
       if (bc.x === spawn.x && bc.y < spawn.y) continue;
+      if (hasStoneGate && bc.x === w - 7 && bc.y <= 3) continue;
       const below = grid[bc.y + 1][bc.x];
       if (below !== TILE.SAND && below !== TILE.WALL) continue;
+      if (isSpecialTile(below)) continue;
 
       const prev = grid[bc.y][bc.x];
       grid[bc.y][bc.x] = TILE.BOULDER;
-      if (verifySolvable(grid, w, h, spawn, exit, gemsNeeded, needsAir).ok) {
-        reserved.add(bk);
-        bouldersPlaced++;
-      } else {
-        grid[bc.y][bc.x] = prev;
+      const checkNow = verifySolvable(grid, w, h, spawn, exit, gemsNeeded, needsAir);
+      if (checkNow.strictOk) {
+        const settled = settleGridCopy(grid, w, h);
+        const checkSettled = verifySolvable(settled, w, h, spawn, exit, gemsNeeded, needsAir);
+        if (checkSettled.strictOk) {
+          reserved.add(bk);
+          bouldersPlaced++;
+          continue;
+        }
       }
+      grid[bc.y][bc.x] = prev;
     }
 
-    // Step 10: Place Spikes safely (levels 2+, rejected if blocking solvable path!)
-    const targetSpikes = n < 2 ? 0 : Math.min(9, 1 + Math.floor(n / 3));
+    // Step 10: Place Spikes safely (never adjacent to spawn/exit/doors/keys/checkpoints/air!)
+    const targetSpikes = n < 2 ? 0 : Math.min(8, 1 + Math.floor(n / 4));
     let spikesPlaced = 0;
     for (let i = 0; i < freeCells.length && spikesPlaced < targetSpikes; i++) {
       const sc = freeCells[i];
       const sk = sc.x + "," + sc.y;
       if (reserved.has(sk) || manhattan(sc.x, sc.y, spawn.x, spawn.y) < 3) continue;
+      if (isAdjToSpecial(sc.x, sc.y)) continue;
       const prev = grid[sc.y][sc.x];
       grid[sc.y][sc.x] = TILE.SPIKES;
-      if (verifySolvable(grid, w, h, spawn, exit, gemsNeeded, needsAir).ok) {
+      if (
+        verifySolvable(grid, w, h, spawn, exit, gemsNeeded, needsAir).strictOk &&
+        verifySolvable(settleGridCopy(grid, w, h), w, h, spawn, exit, gemsNeeded, needsAir).strictOk
+      ) {
         reserved.add(sk);
         spikesPlaced++;
       } else {
@@ -856,27 +1050,54 @@
       }
     }
 
-    // Step 11: Place Enemies (progressively unlocked, always safely away from spawn & checkpoints!)
+    // Step 11: Place Enemies (area-scaled fair density, open space required — no boxed traps!)
     const enemyPool = [];
     if (n >= 2) enemyPool.push("snake");
     if (n >= 3) enemyPool.push("bat");
     if (n >= 6) enemyPool.push("spider");
     if (n >= 9) enemyPool.push("fire");
 
-    const targetEnemies = n === 1 ? 0 : Math.min(10, 1 + Math.floor(n / 2.2));
+    const interiorArea = (w - 2) * (h - 2);
+    const maxNonGate = Math.max(1, Math.min(7, 1 + Math.floor(n / 3), Math.floor(interiorArea / 26)) - gateEnemies.length);
+    const targetEnemies = n === 1 ? 0 : maxNonGate;
     const enemies = [];
+
+    function countOpenNeighbors(x, y, allowFly) {
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      let c = 0;
+      for (let i = 0; i < 4; i++) {
+        const nx = x + dirs[i][0];
+        const ny = y + dirs[i][1];
+        if (nx <= 0 || ny <= 0 || nx >= w - 1 || ny >= h - 1) continue;
+        const t = grid[ny][nx];
+        if (t === TILE.EMPTY || (allowFly && (t === TILE.SPIKES || t === TILE.AIR_BUBBLE))) c++;
+      }
+      return c;
+    }
+
     for (let i = 0; i < freeCells.length && enemies.length < targetEnemies && enemyPool.length > 0; i++) {
       const ec = freeCells[i];
       const ek = ec.x + "," + ec.y;
       if (reserved.has(ek) || grid[ec.y][ec.x] !== TILE.EMPTY) continue;
       if (manhattan(ec.x, ec.y, spawn.x, spawn.y) < 4) continue;
+      if (isAdjToSpecial(ec.x, ec.y)) continue;
       let tooCloseCp = false;
       for (let c = 0; c < checkpoints.length; c++) {
         if (manhattan(ec.x, ec.y, checkpoints[c].x, checkpoints[c].y) < 2) tooCloseCp = true;
       }
       if (tooCloseCp) continue;
 
-      const type = enemyPool[Math.floor(rng() * enemyPool.length)];
+      let type = enemyPool[Math.floor(rng() * enemyPool.length)];
+      const openFly = countOpenNeighbors(ec.x, ec.y, true);
+      const openGround = countOpenNeighbors(ec.x, ec.y, false);
+      // Fire spirits are stone-immune, so only place them in open rooms (3+ exits)
+      if (type === "fire" && openFly < 3) {
+        type = openFly >= 2 ? "bat" : "snake";
+      }
+      const needOpen = type === "fire" ? 3 : 2;
+      const actualOpen = (type === "bat" || type === "fire") ? openFly : openGround;
+      if (actualOpen < needOpen) continue;
+
       const vertical = rng() < 0.45;
       enemies.push({
         type,
@@ -897,20 +1118,25 @@
       enemies.push(gateEnemies[g]);
     }
 
-    // Step 12: Slippery Ice patches for ice-hazard worlds
+    // Step 12: Slippery Ice patches for ice-hazard worlds (never adjacent to spikes!)
     if (world.hazards.indexOf("ice") !== -1) {
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
-          if (grid[y][x] === TILE.EMPTY && !(x === spawn.x && y === spawn.y) && !reserved.has(x + "," + y) && rng() < 0.45) {
-            ice[y][x] = true;
-          }
+          if (grid[y][x] !== TILE.EMPTY || (x === spawn.x && y === spawn.y) || reserved.has(x + "," + y)) continue;
+          const adjSpike =
+            grid[y - 1][x] === TILE.SPIKES ||
+            grid[y + 1][x] === TILE.SPIKES ||
+            grid[y][x - 1] === TILE.SPIKES ||
+            grid[y][x + 1] === TILE.SPIKES;
+          if (adjSpike) continue;
+          if (rng() < 0.28) ice[y][x] = true;
         }
       }
     }
 
-    // Fair tightening time limit across levels & cycles with safe 55s floor
-    const baseTime = 62 + Math.round(w * h * 0.28) + gemsNeeded * 4 - Math.min(68, world.cycle * 6);
-    const timeLimit = Math.max(55, Math.min(165, baseTime));
+    // Fair tightening time limit across levels & cycles with safe 70s floor
+    const baseTime = 66 + Math.round(w * h * 0.28) + gemsNeeded * 4 - Math.min(60, world.cycle * 5);
+    const timeLimit = Math.max(70, Math.min(165, baseTime));
 
     return {
       levelNum: n,

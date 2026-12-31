@@ -36,7 +36,8 @@
       return {
         type: e.type || "snake",
         x: e.x, y: e.y, prevX: e.x, prevY: e.y,
-        dx: e.dx, dy: e.dy, alive: e.alive, animT: 1, facing: e.facing || "right"
+        dx: e.dx, dy: e.dy, alive: e.alive, animT: 1, facing: e.facing || "right",
+        isGateGuard: Boolean(e.isGateGuard)
       };
     });
   }
@@ -127,8 +128,8 @@
       timeLimit: parsed.timeLimit,
       timeLeft: parsed.timeLimit,
       air: 100,
-      lavaRow: hasLava ? parsed.height + 0.8 : parsed.height + 99,
-      lavaSpeed: hasLava ? Math.min(0.18, 0.085 + world.cycle * 0.015) : 0,
+      lavaRow: hasLava ? parsed.height + 1.8 : parsed.height + 99,
+      lavaSpeed: hasLava ? Math.min(0.10, 0.06 + world.cycle * 0.005) : 0,
       windTimer: 3.0,
       windState: "calm", // calm | warn | gust
       windDir: 1, // 1 = right, -1 = left
@@ -184,7 +185,7 @@
       sandDug: state.sandDug,
       gemsCollected: state.gemsCollected,
       keys: { gold: state.keys.gold, blue: state.keys.blue, red: state.keys.red },
-      lavaRow: Math.max(state.lavaRow, cy + 3.2),
+      lavaRow: Math.max(state.lavaRow, cy + 3.6),
       timeLeft: Math.max(30, state.timeLeft),
       x: cx,
       y: cy

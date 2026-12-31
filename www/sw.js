@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "temple-gems-v7";
+const CACHE_NAME = "temple-gems-v8";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
