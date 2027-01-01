@@ -653,6 +653,94 @@
     };
   }
 
+  function buildLevel11IceII(world) {
+    // Balanced Ice Cavern II combining slippery ice, limited air, a strict gold door, and a
+    // Stone-Kill Gate without any chasing spider or 1-tile bottleneck trap.
+    const w = 15;
+    const h = 11;
+    const grid = makeGrid(w, h, TILE.EMPTY);
+    const ice = makeGrid(w, h, false);
+
+    const layout = [
+      "WWWWWWWWWWWWWWW",
+      "W*...A...WAO.WW",
+      "W..#...#.W..#WW",
+      "W..T...*.d.S.EW",
+      "W.W.W.W.WWW.WWW",
+      "W*...C..*.WW.*W",
+      "W.##.A...#...*W",
+      "W..W.W..W.W...W",
+      "W*..#...#.#..*W",
+      "Wk.....P...*.AW",
+      "WWWWWWWWWWWWWWW"
+    ];
+
+    let spawn = { x: 7, y: 9 };
+    let exit = { x: 13, y: 3 };
+    const enemies = [
+      { type: "snake", x: 11, y: 6, prevX: 11, prevY: 6, dx: -1, dy: 0, alive: true, animT: 1, facing: "left" }
+    ];
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ch = layout[y][x];
+        if (ch === "P") { spawn = { x, y }; grid[y][x] = TILE.EMPTY; }
+        else if (ch === "T") {
+          enemies.push({ type: "bat", x, y, prevX: x, prevY: y, dx: 1, dy: 0, alive: true, animT: 1, facing: "right" });
+          grid[y][x] = TILE.EMPTY;
+        } else if (ch === "S") {
+          enemies.push({
+            type: "snake",
+            x,
+            y,
+            prevX: x,
+            prevY: y,
+            dx: -1,
+            dy: 0,
+            alive: true,
+            animT: 1,
+            facing: "left",
+            isGateGuard: true
+          });
+          grid[y][x] = TILE.EMPTY;
+        } else {
+          grid[y][x] = CHAR_TO_TILE[ch] != null ? CHAR_TO_TILE[ch] : TILE.EMPTY;
+        }
+      }
+    }
+
+    // Safe, readable ice slide strips away from enemies and doors
+    ice[9][3] = true; ice[9][4] = true; ice[9][5] = true;
+    ice[6][6] = true; ice[6][7] = true; ice[6][8] = true;
+    ice[2][4] = true; ice[2][5] = true; ice[2][6] = true;
+
+    const gemTotal = countTile(grid, TILE.GEM);
+    return {
+      levelNum: 11,
+      index: 10,
+      name: world.name + " · 11",
+      subtitle: world.hazardLabel + " · Stone Gate",
+      tutorialHint: "Ice + Air! Clear the gate snake!",
+      tutorialTarget: { x: 11, y: 1 },
+      hasStoneGate: true,
+      world,
+      isBoss: false,
+      boss: null,
+      width: w,
+      height: h,
+      grid,
+      ice,
+      snakes: enemies,
+      spawn,
+      exit,
+      sandTotal: countTile(grid, TILE.SAND),
+      gemTotal,
+      gemsNeeded: 5,
+      timeLimit: 145,
+      seed: 11
+    };
+  }
+
   // Embeds a guaranteed Stone-Kill Gate protecting the Exit Portal on selected later levels:
   // Player enters from left (gx-1, 2), digs sand (gx, 2) under stone O(gx, 1),
   // crushing patrolling snake S(gx, 3). Stone drops into recessed pit (gx, 4), clearing row 3 to E!
@@ -733,6 +821,9 @@
     }
     if (n === 9) {
       return buildLevel9JungleII(world);
+    }
+    if (n === 11) {
+      return buildLevel11IceII(world);
     }
     if (n % 10 === 0) {
       return buildBossLevel(n, world, rng);
@@ -1086,6 +1177,17 @@
         if (manhattan(ec.x, ec.y, checkpoints[c].x, checkpoints[c].y) < 2) tooCloseCp = true;
       }
       if (tooCloseCp) continue;
+
+      // Never place a non-gate enemy in a critical 1-tile wall-boxed chokepoint
+      const hWall = grid[ec.y][ec.x - 1] === TILE.WALL && grid[ec.y][ec.x + 1] === TILE.WALL;
+      const vWall = grid[ec.y - 1][ec.x] === TILE.WALL && grid[ec.y + 1][ec.x] === TILE.WALL;
+      if (hWall || vWall) {
+        const prevEn = grid[ec.y][ec.x];
+        grid[ec.y][ec.x] = TILE.WALL;
+        const stillStrict = verifySolvable(grid, w, h, spawn, exit, gemsNeeded, needsAir).strictOk;
+        grid[ec.y][ec.x] = prevEn;
+        if (!stillStrict) continue;
+      }
 
       let type = enemyPool[Math.floor(rng() * enemyPool.length)];
       const openFly = countOpenNeighbors(ec.x, ec.y, true);
